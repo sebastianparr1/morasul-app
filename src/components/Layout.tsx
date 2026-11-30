@@ -22,12 +22,12 @@ export default function Layout() {
   return (
     <div className="flex h-full bg-bg">
       {/* Lateral ≥1024 px */}
-      <aside className="hidden w-[250px] flex-none overflow-y-auto bg-white px-3.5 py-5 lg:block">
+      <aside className="hidden w-[250px] flex-none flex-col bg-white px-3.5 py-5 lg:flex">
         <div className="flex items-center gap-2.5 px-1.5">
           <img src="/logo.png" alt="Morasul Cream" className="h-11 w-11 rounded-xl" />
           <div className="font-display text-[19px] font-semibold leading-[1.1]">Morasul Cream</div>
         </div>
-        <div className="mt-[18px]">
+        <div className="mt-[18px] min-h-0 flex-1 overflow-y-auto">
           {lateral.map((s) => (
             <NavLink
               key={s} to={RUTA(s)} end={s === 'panel'}
@@ -38,11 +38,11 @@ export default function Layout() {
             </NavLink>
           ))}
         </div>
-        <div className="mt-3.5 rounded-2xl bg-bg p-3 text-sm font-extrabold">
+        <div className="mt-3 flex-none rounded-2xl bg-bg p-3 text-sm font-extrabold">
           {perfil.nombre}
           <div className="text-[13px] font-bold text-ink2">{perfil.rol === 'admin' ? 'Administrador' : ''}</div>
         </div>
-        <div className="mt-3"><BotonSalir className="h-11 w-full rounded-[14px] border-2 border-lila bg-transparent text-sm font-extrabold text-brand" /></div>
+        <div className="mt-2.5 flex-none"><BotonSalir className="h-11 w-full rounded-[14px] border-2 border-lila bg-transparent text-sm font-extrabold text-brand" /></div>
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col">
