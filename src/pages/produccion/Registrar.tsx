@@ -1,0 +1,185 @@
+import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../../lib/supabase'
+import { useSabores } from '../../lib/datos'
+import { sumarMeses, textoLote, useLotes, useProximoNumero, type Lote } from '../../lib/lotes'
+import { hoyBogota } from '../../lib/fechas'
+import { uuid } from '../../lib/formato'
+import { useEnLinea } from '../../lib/useEnLinea'
+import Glifo from '../../components/Glifo'
+import { Hoja } from '../../components/Hoja'
+
+export default function Registrar({ verLotes }: { verLotes: () => void }) {
+  const { sabores, todos } = useSabores()
+  const lotes = useLotes()
+  const proximo = useProximoNumero()
+  const enLinea = useEnLinea()
+  const qc = useQueryClient()
+  const hoy = hoyBogota()
+
+  const [sel, setSel] = useState<string | null>(null)
+  const [qty, setQty] = useState(12)
+  const [hecho, setHecho] = useState<Lote | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [copiado, setCopiado] = useState(false)
+  // Mismo UUID mientras sabor y cantidad no cambien: si el envío se repite (toque doble, corte de señal) no se crea otro lote.
+  const intento = useRef<{ clave: string; id: string } | null>(null)
+  const bloqueo = useRef(false)
+
+  const sabor = sabores.find((s) => s.id === sel) ?? null
+  const vence = sabor?.vidaMeses ? sumarMeses(hoy, sabor.vidaMeses) : null
+  const codigo = vence && proximo.data ? textoLote(proximo.data, vence) : null
+
+  const deHoy = (lotes.data ?? []).filter((l) => l.fecha_fabricacion === hoy)
+  const totalHoy = deHoy.reduce((a, l) => a + l.cantidad, 0)
+  const nombre = (id: string) => todos.find((s) => s.id === id)
+
+  const puede = !!sabor && !!vence && qty > 0 && enLinea && !guardando
+
+  async function registrar() {
+    if (!puede || !sabor || bloqueo.current) return
+    bloqueo.current = true
+    setGuardando(true)
+    setError(null)
+    const clave = `${sabor.id}|${qty}`
+    if (intento.current?.clave !== clave) intento.current = { clave, id: uuid() }
+    try {
+      const { data, error: e } = await supabase.rpc('crear_tanda', { p_client_id: intento.current.id, p_flavor_id: sabor.id, p_cantidad: qty, p_observaciones: null })
+      if (e) {
+        setError(/fetch|network|Load failed/i.test(e.message) ? 'No hubo conexión. No se registró nada; intenta de nuevo.' : e.message)
+        return
+      }
+      setHecho(data as Lote)
+      intento.current = null
+      await Promise.all(['lotes', 'stock', 'produccion-ultima', 'proximo-lote'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    } catch {
+      setError('No hubo conexión. No se registró nada; intenta de nuevo.')
+    } finally {
+      bloqueo.current = false
+      setGuardando(false)
+    }
+  }
+
+  function otra() { setHecho(null); setSel(null); setQty(12); setCopiado(false) }
+
+  async function copiar(t: string) {
+    try { await navigator.clipboard.writeText(t); setCopiado(true) } catch { setCopiado(false) }
+  }
+
+  const hechoSabor = hecho ? nombre(hecho.flavor_id) : null
+
+  return (
+    <div className="pb-[110px]">
+      <div className="mt-4 flex items-center justify-between rounded-card bg-brand p-4 text-white">
+        <div>
+          <div className="text-[13px] font-bold text-[#DAD4F0]">Producido hoy · Principal</div>
+          <div className="mt-0.5 font-display text-[34px] font-semibold leading-[1.1]">{totalHoy} helados</div>
+        </div>
+        <div className="rounded-2xl bg-white/[0.16] px-3.5 py-2 text-center">
+          <div className="font-display text-2xl font-semibold leading-[1.1]">{deHoy.length}</div>
+          <div className="text-[13px] font-bold text-[#DAD4F0]">lotes</div>
+        </div>
+      </div>
+
+      {!enLinea && (
+        <div className="mt-3 rounded-[18px] bg-warn-bg px-3.5 py-3 text-[13px] font-extrabold text-warn">
+          Sin conexión. Para registrar producción necesitas señal: el número de lote lo asigna el servidor y no se repite.
+        </div>
+      )}
+
+      <h2 className="mb-0 mt-[22px] font-display text-[21px] font-semibold">1. ¿Qué sabor hiciste?</h2>
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        {sabores.map((s) => (
+          <button
+            key={s.id} onClick={() => { setSel(s.id); setError(null) }}
+            className="box-border flex min-h-[98px] flex-col items-center justify-center gap-1 rounded-[20px] px-2 py-2.5 text-center"
+            style={{ background: s.bg, border: `3px solid ${sel === s.id ? s.dark : 'transparent'}` }}
+          >
+            <Glifo kind={s.kind} fruit={s.fruit} leaf={s.leaf} size={38} />
+            <div className="font-display text-[13px] font-semibold leading-[1.1]">{s.label}</div>
+          </button>
+        ))}
+      </div>
+
+      <h2 className="mb-0 mt-[22px] font-display text-[21px] font-semibold">2. ¿Cuántos salieron?</h2>
+      <div className="mt-3 rounded-card bg-white p-3.5">
+        <div className="flex items-center justify-between">
+          <button aria-label="Menos" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-14 w-14 rounded-full bg-brand-soft text-[28px] font-extrabold text-brand">−</button>
+          <div className="text-center">
+            <div className="font-display text-[48px] font-semibold leading-none">{qty}</div>
+            <div className="text-[13px] font-bold text-ink2">helados</div>
+          </div>
+          <button aria-label="Más" onClick={() => setQty((q) => q + 1)} className="h-14 w-14 rounded-full bg-brand text-[28px] font-extrabold text-white">+</button>
+        </div>
+        <div className="mt-3 flex justify-center gap-2">
+          {[5, 10].map((n) => (
+            <button key={n} onClick={() => setQty((q) => q + n)} className="h-11 rounded-full bg-brand-soft px-[18px] text-sm font-extrabold text-brand">+{n}</button>
+          ))}
+        </div>
+      </div>
+
+      <h2 className="mb-0 mt-[22px] font-display text-[21px] font-semibold">3. Así queda el lote</h2>
+      <div className="mt-3 rounded-card p-4" style={{ background: sabor ? sabor.bg : '#FFFFFF', border: `2px dashed ${sabor ? sabor.dark : '#B8B2D0'}` }}>
+        {sabor && vence ? (
+          <>
+            <div className="flex items-center justify-between">
+              <div className="text-[13px] font-extrabold text-[#4B4272]">Texto para la bolsa (se crea solo)</div>
+              <span className="rounded-full px-3 py-1 text-[13px] font-extrabold text-white" style={{ background: sabor.dark }}>Lote {proximo.data ? String(proximo.data).padStart(3, '0') : '—'}</span>
+            </div>
+            <div className="mt-1.5 font-display text-[28px] font-semibold tracking-[0.5px]">{codigo ?? 'Cargando…'}</div>
+            <div className="mt-1 text-[13px] font-bold text-[#4B4272]">Imprímelo tal cual en la bolsa. El número definitivo se confirma al registrar.</div>
+            <div className="mt-2.5 flex gap-4 text-[13px] font-bold">
+              <div><div className="text-[#4B4272]">Fabricación</div>{hoy.split('-').reverse().join('/')}</div>
+              <div><div className="text-[#4B4272]">Vence ({sabor.vidaMeses} meses)</div>{vence.split('-').reverse().join('/')}</div>
+            </div>
+          </>
+        ) : (
+          <div className="py-2.5 text-center text-sm font-bold text-ink2">Elige un sabor para ver el texto de la bolsa.</div>
+        )}
+      </div>
+
+      {error && <div className="mt-3 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">{error}</div>}
+
+      <h2 className="mb-0 mt-6 font-display text-[21px] font-semibold">Lotes de hoy</h2>
+      <div className="mt-3 rounded-card bg-white px-3.5 py-1">
+        {deHoy.length === 0 && <div className="py-5 text-center text-sm font-bold text-ink2">Aún no hay lotes hoy.</div>}
+        {deHoy.map((l) => {
+          const s = nombre(l.flavor_id)
+          return (
+            <div key={l.id} className="flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[14px]" style={{ background: s?.bg }}>
+                {s && <Glifo kind={s.kind} fruit={s.fruit} leaf={s.leaf} size={28} />}
+              </div>
+              <div className="flex-1"><div className="text-sm font-extrabold leading-[1.15]">{s?.label ?? 'Sabor'}</div><div className="text-[13px] font-bold text-ink2">{l.codigo}</div></div>
+              <div className="font-display text-xl font-semibold">{l.cantidad}</div>
+            </div>
+          )
+        })}
+      </div>
+      <button onClick={verLotes} className="mt-3 block h-[50px] w-full rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Ver todos los lotes</button>
+
+      <div className="fixed inset-x-0 bottom-[84px] z-10 rounded-t-[28px] bg-white px-4 pb-3 pt-3.5 shadow-[0_-4px_20px_rgba(43,33,82,0.1)] lg:bottom-0 lg:left-[250px]">
+        <button onClick={registrar} disabled={!puede} className={`h-[60px] w-full rounded-[20px] text-[17px] font-extrabold text-white ${puede ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>
+          {guardando ? 'Registrando…' : sabor ? `Registrar ${qty} de ${sabor.label}` : 'Registrar producción'}
+        </button>
+      </div>
+
+      {hecho && (
+        <Hoja onClose={otra}>
+          <div className="pt-4 text-center">
+            <div className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full bg-ok-bg">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19 7.5" /></svg>
+            </div>
+            <h2 className="mb-0 mt-3.5 font-display text-2xl font-semibold">¡Producción registrada!</h2>
+            <div className="mt-1.5 text-sm font-bold text-ink2">{hecho.cantidad} helados de {hechoSabor?.label}</div>
+            <div className="mt-2.5 font-display text-2xl font-semibold text-brand">{hecho.codigo}</div>
+            <div className="mt-1 text-[13px] font-bold text-ink2">Imprime este texto en la bolsa. Ya suma al stock de Principal.</div>
+            <button onClick={() => copiar(hecho.codigo)} className="mt-3 h-11 rounded-full bg-brand-soft px-5 text-sm font-extrabold text-brand">{copiado ? 'Copiado' : 'Copiar texto'}</button>
+            <button onClick={otra} className="mt-4 block h-14 w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white">Registrar otra</button>
+          </div>
+        </Hoja>
+      )}
+    </div>
+  )
+}

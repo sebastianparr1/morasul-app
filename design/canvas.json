@@ -1,0 +1,180 @@
+{
+  "version": 3,
+  "title": "Morasul Cream \u00b7 Dise\u00f1o",
+  "launch": {
+    "focused": "Main.dc.html"
+  },
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Ventas.dc.html": {
+      "x": 450,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Produccion.dc.html": {
+      "x": 900,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Envios.dc.html": {
+      "x": 1350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Glyph.dc.html": {
+      "x": 4050,
+      "y": 0,
+      "w": 120,
+      "h": 120
+    },
+    "Gastos.dc.html": {
+      "x": 1800,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Conteo.dc.html": {
+      "x": 2250,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Historial.dc.html": {
+      "x": 2700,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Metricas.dc.html": {
+      "x": 3150,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Usuarios.dc.html": {
+      "x": 3600,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Login.dc.html": {
+      "x": 4500,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "SinPermiso.dc.html": {
+      "x": 4950,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Mas.dc.html": {
+      "x": 5400,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Pedidos.dc.html": {
+      "x": 5850,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Deudas.dc.html": {
+      "x": 6300,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Recaudo.dc.html": {
+      "x": 6750,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Alertas.dc.html": {
+      "x": 7650,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Informe.dc.html": {
+      "x": 8100,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "Estados.dc.html": {
+      "x": 8550,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "is_interactive": true
+    },
+    "PanelAncho.dc.html": {
+      "x": 9000,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "is_interactive": true
+    },
+    "Roles.dc.html": {
+      "x": 9500,
+      "y": 0,
+      "w": 1560,
+      "h": 1080,
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Ventas.dc.html",
+    "Produccion.dc.html",
+    "Envios.dc.html",
+    "Pedidos.dc.html",
+    "Gastos.dc.html",
+    "Recaudo.dc.html",
+    "Deudas.dc.html",
+    "Conteo.dc.html",
+    "Historial.dc.html",
+    "Metricas.dc.html",
+    "Informe.dc.html",
+    "Usuarios.dc.html",
+    "Mas.dc.html",
+    "Alertas.dc.html",
+    "Estados.dc.html",
+    "Login.dc.html",
+    "SinPermiso.dc.html",
+    "PanelAncho.dc.html",
+    "Roles.dc.html",
+    "Glyph.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

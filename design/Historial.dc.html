@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Historial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.strip::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 40px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1">
+<div style="font-size:13px;font-weight:700;color:#5B5280">Todo lo que ha pasado</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Historial</h1>
+</div>
+<div style="background:#4A388E;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800">Vista admin</div>
+</div>
+
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:18px;padding:4px;margin-top:16px">
+<button onClick="{{ goMov }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;background: {{ mvBg }};color: {{ mvFg }}">Movimientos</button>
+<button onClick="{{ goCor }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;background: {{ crBg }};color: {{ crFg }}">Correcciones</button>
+</div>
+
+<sc-if value="{{ viewMov }}" hint-placeholder-val="{{ true }}">
+<div class="strip" style="display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="4">
+<div role="button" onClick="{{ c.pick }}" style="flex:0 0 auto;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;background: {{ c.bg }};color: {{ c.fg }}"><span style="width:10px;height:10px;border-radius:50%;background: {{ c.dot }}"></span>{{ c.label }}</div>
+</sc-for>
+</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:12px">
+<button onClick="{{ sedeAll }}" style="flex:1;height:38px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ saBg }};color: {{ saFg }}">Ambas sedes</button>
+<button onClick="{{ sedeP }}" style="flex:1;height:38px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ spBg }};color: {{ spFg }}">Principal</button>
+<button onClick="{{ sedeG }}" style="flex:1;height:38px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ sgBg }};color: {{ sgFg }}">Gacha</button>
+</div>
+
+<sc-for list="{{ rows }}" as="e" hint-placeholder-count="4">
+<sc-if value="{{ e.newDay }}" hint-placeholder-val="{{ true }}">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:#5B5280;margin:18px 4px 8px">{{ e.day }}</div>
+</sc-if>
+<div role="button" onClick="{{ e.open }}" style="background:#FFFFFF;border-radius:20px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center;cursor:pointer">
+<div style="width:44px;height:44px;border-radius:14px;background: {{ e.bg }};display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:13px;color: {{ e.fg }}">{{ e.short }}</div>
+<div style="flex:1;min-width:0">
+<div style="font-size:14px;font-weight:800;line-height:1.15">{{ e.title }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ e.detail }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ e.time }} · {{ e.sede }} · {{ e.who }}</div>
+</div>
+<div style="text-align:right">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{ e.valText }}</div>
+<sc-if value="{{ e.corrected }}" hint-placeholder-val="{{ false }}">
+<div style="display:inline-block;margin-top:4px;border-radius:999px;padding:2px 8px;font-size:13px;font-weight:800;background:#FFF1D6;color:#7A4A00">Corregido</div>
+</sc-if>
+</div>
+</div>
+</sc-for>
+
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div style="padding:30px 0;text-align:center;font-size:14px;font-weight:700;color:#5B5280">No hay movimientos con este filtro.</div>
+</sc-if>
+
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:10px;text-align:center">Los gastos también aparecerán aquí cuando exista el módulo.</div>
+
+</sc-if>
+<sc-if value="{{ viewCor }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ openAdj }}" style="width:100%;height:58px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:16px;font-weight:800;cursor:pointer;margin-top:14px">Ajustar el stock de un sabor</button>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:8px;text-align:center">Solo admin. Todo cambio guarda quién, cuándo, antes, después y por qué.</div>
+<h2 style="margin:18px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Últimos ajustes de stock</h2>
+<sc-for list="{{ adjs }}" as="a" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border-radius:20px;padding:12px 14px;margin-top:8px;display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0">
+<div style="font-size:14px;font-weight:800;line-height:1.15">{{ a.label }} <span style="font-size:13px;color:#5B5280">· {{ a.sede }}</span></div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">Motivo: {{ a.reason }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ a.who }} · {{ a.when }}</div>
+</div>
+<div style="text-align:right">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{ a.from }} → {{ a.to }}</div>
+<div style="display:inline-block;margin-top:2px;border-radius:999px;padding:2px 8px;font-size:13px;font-weight:800;background: {{ a.chipBg }};color: {{ a.chipFg }}">{{ a.delta }}</div>
+</div>
+</div>
+</sc-for>
+</sc-if>
+
+</div>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar" onClick="{{ close }}" style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;border:0;background:rgba(43,33,82,0.5);cursor:pointer"></button>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2)">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+<div style="width:52px;height:52px;border-radius:16px;background: {{ sel.bg }};display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:13px;color: {{ sel.fg }}">{{ sel.short }}</div>
+<div style="flex:1">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;line-height:1.15">{{ sel.title }}</h2>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ sel.detail }}</div>
+</div>
+<button aria-label="Cerrar" onClick="{{ close }}" style="width:44px;height:44px;border-radius:50%;border:0;background:#E8ECF2;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2152" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div style="margin-top:10px">
+<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ECE9F5;font-size:14px;font-weight:700"><span style="color:#5B5280">Cuándo</span><span>{{ sel.day }} · {{ sel.time }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ECE9F5;font-size:14px;font-weight:700"><span style="color:#5B5280">Sede</span><span>{{ sel.sede }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ECE9F5;font-size:14px;font-weight:700"><span style="color:#5B5280">Lo registró</span><span>{{ sel.who }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:14px;font-weight:700"><span style="color:#5B5280">Valor</span><span>{{ sel.valText }}</span></div>
+</div>
+<sc-if value="{{ sel.corrected }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF1D6;color:#7A4A00;border-radius:16px;padding:12px 14px;margin-top:8px;font-size:13px;font-weight:800;line-height:1.4">{{ sel.fixText }}</div>
+</sc-if>
+
+<sc-if value="{{ notFixing }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ startFix }}" style="width:100%;height:54px;border:2px solid #4A388E;border-radius:18px;background:#FFFFFF;color:#4A388E;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px">Corregir este movimiento</button>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:6px;text-align:center">Solo admin. Nunca se borra: queda anotado el valor anterior y el motivo.</div>
+</sc-if>
+
+<sc-if value="{{ fixing }}" hint-placeholder-val="{{ false }}">
+<div style="background:#E8ECF2;border-radius:20px;padding:14px;margin-top:12px">
+<div style="font-size:13px;font-weight:800;color:#5B5280">Valor correcto</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+<button aria-label="Menos" onClick="{{ fixDown }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#FFFFFF;cursor:pointer;font-size:24px;font-weight:800;color:#4A388E">−</button>
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px">{{ fixText2 }}</span>
+<button aria-label="Más" onClick="{{ fixUp }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#4A388E;cursor:pointer;font-size:24px;font-weight:800;color:#FFFFFF">+</button>
+</div>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Motivo (obligatorio)</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{ reasons }}" as="rs" hint-placeholder-count="3">
+<div role="button" onClick="{{ rs.pick }}" style="height:38px;padding:0 14px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:800;cursor:pointer;background: {{ rs.bg }};color: {{ rs.fg }}">{{ rs.label }}</div>
+</sc-for>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:10px">El stock y la caja se recalculan solos con el valor nuevo.</div>
+<div style="display:flex;gap:10px;margin-top:12px">
+<button onClick="{{ cancelFix }}" style="flex:1;height:52px;border:2px solid #4A388E;border-radius:18px;background:#FFFFFF;color:#4A388E;font-size:15px;font-weight:800;cursor:pointer">Cancelar</button>
+<button onClick="{{ applyFix }}" style="flex:2;height:52px;border:0;border-radius:18px;background: {{ applyBg }};color:#FFFFFF;font-size:16px;font-weight:800;cursor:pointer">Guardar corrección</button>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ adjOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar" onClick="{{ closeAdj }}" style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;border:0;background:rgba(43,33,82,0.5);cursor:pointer"></button>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);max-height:760px;overflow-y:auto">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">Ajustar stock</h2>
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:10px">
+<button onClick="{{ adjSedeP }}" style="flex:1;height:40px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ asPBg }};color: {{ asPFg }}">Principal</button>
+<button onClick="{{ adjSedeG }}" style="flex:1;height:40px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ asGBg }};color: {{ asGFg }}">Gacha</button>
+</div>
+<div class="strip" style="display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px">
+<sc-for list="{{ adjFlavors }}" as="f" hint-placeholder-count="4">
+<div role="button" onClick="{{ f.pick }}" style="flex:0 0 auto;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;background: {{ f.bg }};color: {{ f.fg }}"><span style="width:10px;height:10px;border-radius:50%;background: {{ f.dot }}"></span>{{ f.label }}</div>
+</sc-for>
+</div>
+<div style="background:#E8ECF2;border-radius:20px;padding:14px;margin-top:12px">
+<div style="font-size:13px;font-weight:700;color:#5B5280">El sistema dice: {{ adjSys }}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+<button aria-label="Menos" onClick="{{ adjDown }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#FFFFFF;cursor:pointer;font-size:24px;font-weight:800;color:#4A388E">−</button>
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:34px">{{ adjVal }}</span>
+<button aria-label="Más" onClick="{{ adjUp }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#4A388E;cursor:pointer;font-size:24px;font-weight:800;color:#FFFFFF">+</button>
+</div>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Motivo (obligatorio)</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{ adjReasons }}" as="rs" hint-placeholder-count="3">
+<div role="button" onClick="{{ rs.pick }}" style="height:38px;padding:0 14px;border-radius:999px;display:flex;align-items:center;font-size:13px;font-weight:800;cursor:pointer;background: {{ rs.bg }};color: {{ rs.fg }}">{{ rs.label }}</div>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;gap:10px;margin-top:14px">
+<button onClick="{{ closeAdj }}" style="flex:1;height:52px;border:2px solid #4A388E;border-radius:18px;background:#FFFFFF;color:#4A388E;font-size:15px;font-weight:800;cursor:pointer">Cancelar</button>
+<button onClick="{{ saveAdj }}" style="flex:2;height:52px;border:0;border-radius:18px;background: {{ adjBtnBg }};color:#FFFFFF;font-size:16px;font-weight:800;cursor:pointer">Guardar ajuste</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:16px;right:16px;bottom:24px;background:#2B2152;color:#FFFFFF;border-radius:16px;padding:12px 16px;font-size:13px;font-weight:800;text-align:center">{{ msg }}</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const money = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const T = {
+      venta: { label: 'Ventas', short: 'Venta', bg: '#CDC6E4', fg: '#3B3066', dot: '#4A388E' },
+      prod: { label: 'Producción', short: 'Prod.', bg: '#DDF0C2', fg: '#2F5A12', dot: '#4F7F1A' },
+      envio: { label: 'Envíos', short: 'Envío', bg: '#D6E4F7', fg: '#1F4A80', dot: '#2F6DB5' },
+      ajuste: { label: 'Ajustes', short: 'Ajuste', bg: '#FFE3B8', fg: '#7A4A00', dot: '#C77A12' }
+    };
+    const base = [
+      { id: 'v3', type: 'venta', day: 'Hoy · 27 nov', time: '6:37 p. m.', title: 'Venta', detail: 'Efectivo', sede: 'Principal', who: 'Francy', val: 2000, unit: '$', step: 500 },
+      { id: 'v2', type: 'venta', day: 'Hoy · 27 nov', time: '6:36 p. m.', title: 'Venta', detail: 'Efectivo', sede: 'Principal', who: 'Francy', val: 2000, unit: '$', step: 500 },
+      { id: 'v1', type: 'venta', day: 'Hoy · 27 nov', time: '6:27 p. m.', title: 'Venta', detail: 'Efectivo', sede: 'Principal', who: 'Francy', val: 4000, unit: '$', step: 500 },
+      { id: 'p3', type: 'prod', day: 'Hoy · 27 nov', time: '1:44 p. m.', title: 'Maracuyá agua', detail: 'Lote L261127-AMC-1', sede: 'Principal', who: 'Francy', val: 6, unit: 'u', step: 1 },
+      { id: 'p2', type: 'prod', day: 'Hoy · 27 nov', time: '1:44 p. m.', title: 'Mora crema', detail: 'Lote L261127-CMO-1', sede: 'Principal', who: 'Francy', val: 13, unit: 'u', step: 1 },
+      { id: 'p1', type: 'prod', day: 'Hoy · 27 nov', time: '1:43 p. m.', title: 'Guanábana crema', detail: 'Lote L261127-CGU-1', sede: 'Principal', who: 'Francy', val: 14, unit: 'u', step: 1 },
+      { id: 's1', type: 'envio', day: '25 nov', time: '10:46 p. m.', title: 'Envío a Gacha: Maracuyá agua', detail: 'Por confirmar en Gacha', sede: 'Principal', who: 'Francy', val: 12, unit: 'u', step: 1 },
+      { id: 'r1', type: 'envio', day: '24 nov', time: '11:21 p. m.', title: 'Recepción confirmada', detail: '5 sabores · confirmada en Gacha', sede: 'Gacha', who: 'Maria Claudia', val: 46, unit: 'u', step: 1 },
+      { id: 'a2', type: 'ajuste', day: '11 oct', time: '4:08 p. m.', title: 'Queso con bocadillo: 22 → 12', detail: 'Motivo: Inventario', sede: 'Principal', who: 'Sebastián', val: 12, unit: 'u', step: 1 },
+      { id: 'a1', type: 'ajuste', day: '11 oct', time: '3:20 p. m.', title: 'Guanábana: 2 → 0', detail: 'Motivo: prueba', sede: 'Principal', who: 'Sebastián', val: 0, unit: 'u', step: 1 },
+      { id: 'a0', type: 'ajuste', day: '17 sep', time: '7:18 p. m.', title: 'Queso con bocadillo: 28 → 13', detail: 'Motivo: inventario', sede: 'Gacha', who: 'Sebastián', val: 13, unit: 'u', step: 1 }
+    ];
+    const fixes = st.fixes || {};
+    const type = st.type || 'all';
+    const sedeF = st.sede || 'all';
+    const sel = st.sel || null;
+    const fixing = st.fixing || false;
+    const fixVal = st.fixVal;
+    const reason = st.reason || null;
+    const fmtV = (e, v) => (e.unit === '$' ? money(v) : v + ' u.');
+    const toast = (t) => { this.setState({ msg: t }); setTimeout(() => this.setState({ msg: '' }), 2000); };
+    const list = base.filter((e) => (type === 'all' || e.type === type) && (sedeF === 'all' || e.sede === sedeF));
+    let lastDay = null;
+    const full = (e) => {
+      const f = fixes[e.id];
+      const t = T[e.type];
+      return {
+        ...e, short: t.short, bg: t.bg, fg: t.fg,
+        corrected: !!f,
+        valText: f ? fmtV(e, f.now) : fmtV(e, e.val),
+        fixText: f ? 'Antes: ' + fmtV(e, e.val) + ' → Ahora: ' + fmtV(e, f.now) + '. Motivo: ' + f.reason.toLowerCase() + '. Corregido por Sebastián hoy.' : ''
+      };
+    };
+    const rows = list.map((e) => {
+      const r = full(e);
+      const nd = e.day !== lastDay; lastDay = e.day;
+      return { ...r, newDay: nd, open: () => this.setState({ sel: e.id, fixing: false, reason: null, fixVal: null }) };
+    });
+    const sBase = sel ? base.find((e) => e.id === sel) : null;
+    const s = sBase ? full(sBase) : {};
+    const curFix = sBase ? (fixVal == null ? (fixes[sBase.id] ? fixes[sBase.id].now : sBase.val) : fixVal) : 0;
+    const R = ['Error al digitar', 'Se contó mal', 'Otro'];
+    const canApply = sBase && reason && curFix !== (fixes[sBase.id] ? fixes[sBase.id].now : sBase.val);
+    const on = (a, b) => (a === b ? '#4A388E' : 'transparent');
+    const onf = (a, b) => (a === b ? '#FFFFFF' : '#4A388E');
+    const chipDefs = [{ id: 'all', label: 'Todo', dot: '#2B2152' }].concat(Object.keys(T).map((k) => ({ id: k, label: T[k].label, dot: T[k].dot })));
+
+    const hv = st.hv || 'mov';
+    const AF = [
+      { id: 'feijoa', label: 'Feijoa', dot: '#4F7F1A', p: 30, g: 21 }, { id: 'guanabana', label: 'Guanábana', dot: '#7C8A6C', p: 30, g: 45 },
+      { id: 'limon', label: 'Limón crema', dot: '#1F6B2A', p: 2, g: 24 }, { id: 'limon-agua', label: 'Limón agua', dot: '#1F6B2A', p: 0, g: 22 },
+      { id: 'mango', label: 'Mango', dot: '#C2442B', p: 16, g: 23 }, { id: 'maracuya', label: 'Maracuyá crema', dot: '#8A6A00', p: 10, g: 39 },
+      { id: 'maracuya-agua', label: 'Maracuyá agua', dot: '#8A6A00', p: 12, g: 13 }, { id: 'mora', label: 'Mora crema', dot: '#4B1F8A', p: 13, g: 48 },
+      { id: 'mora-agua', label: 'Mora agua', dot: '#4B1F8A', p: 8, g: 18 }, { id: 'naranja', label: 'Naranja', dot: '#B85A00', p: 7, g: 34 },
+      { id: 'queso', label: 'Queso con bocadillo', dot: '#7B1631', p: 0, g: 79 }
+    ];
+    const adjBase = [
+      { label: 'Queso con bocadillo', sede: 'Principal', from: 22, to: 12, reason: 'Inventario', who: 'Sebastián', when: '11 oct · 4:08 p. m.' },
+      { label: 'Guanábana', sede: 'Principal', from: 2, to: 0, reason: 'prueba', who: 'Sebastián', when: '11 oct · 3:20 p. m.' },
+      { label: 'Queso con bocadillo', sede: 'Gacha', from: 28, to: 13, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:18 p. m.' },
+      { label: 'Naranja', sede: 'Gacha', from: 7, to: 1, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:17 p. m.' },
+      { label: 'Mora agua', sede: 'Gacha', from: 21, to: 18, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:17 p. m.' },
+      { label: 'Mora crema', sede: 'Gacha', from: 18, to: 16, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:17 p. m.' },
+      { label: 'Maracuyá crema', sede: 'Gacha', from: 20, to: 15, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:16 p. m.' },
+      { label: 'Mango', sede: 'Gacha', from: 20, to: 16, reason: 'inventario', who: 'Sebastián', when: '17 sep · 7:16 p. m.' }
+    ];
+    const newAdj = st.newAdj || [];
+    const aSede = st.aSede || 'Principal';
+    const aF = st.aF || 'feijoa';
+    const aReason = st.aReason || null;
+    const aFl = AF.find((f) => f.id === aF);
+    const ovr = st.ovr || {};
+    const sysOf = (f, sd) => (ovr[sd + '|' + f.id] != null ? ovr[sd + '|' + f.id] : (sd === 'Principal' ? f.p : f.g));
+    const aSys = sysOf(aFl, aSede);
+    const aVal = st.aVal == null ? aSys : st.aVal;
+    const AR = ['Conteo', 'Se dañó', 'Error al registrar', 'Otro'];
+    const canAdj = !!aReason && aVal !== aSys;
+    const ar = (e) => { const d = e.to - e.from; return { ...e, delta: (d > 0 ? '+' : '') + d, chipBg: d < 0 ? '#FDE0DD' : '#DDF0C2', chipFg: d < 0 ? '#8C1D18' : '#2F5A12' }; };
+    const mvOn = hv === 'mov';
+    const cor = {
+      goMov: () => this.setState({ hv: 'mov' }), goCor: () => this.setState({ hv: 'cor' }),
+      mvBg: mvOn ? '#4A388E' : 'transparent', mvFg: mvOn ? '#FFFFFF' : '#4A388E',
+      crBg: !mvOn ? '#4A388E' : 'transparent', crFg: !mvOn ? '#FFFFFF' : '#4A388E',
+      viewMov: mvOn, viewCor: !mvOn,
+      adjs: [...newAdj, ...adjBase].map(ar),
+      openAdj: () => this.setState({ adjOpen: true, aVal: null, aReason: null }),
+      closeAdj: () => this.setState({ adjOpen: false }),
+      adjOpen: !!st.adjOpen,
+      adjSedeP: () => this.setState({ aSede: 'Principal', aVal: null }), adjSedeG: () => this.setState({ aSede: 'Gacha', aVal: null }),
+      asPBg: aSede === 'Principal' ? '#4A388E' : 'transparent', asPFg: aSede === 'Principal' ? '#FFFFFF' : '#4A388E',
+      asGBg: aSede === 'Gacha' ? '#4A388E' : 'transparent', asGFg: aSede === 'Gacha' ? '#FFFFFF' : '#4A388E',
+      adjFlavors: AF.map((f) => ({ label: f.label, dot: f.dot, bg: aF === f.id ? '#4A388E' : '#E8E4F6', fg: aF === f.id ? '#FFFFFF' : '#2B2152', pick: () => this.setState({ aF: f.id, aVal: null }) })),
+      adjSys: aSys + ' en ' + aSede, adjVal: aVal,
+      adjDown: () => this.setState({ aVal: Math.max(0, aVal - 1) }), adjUp: () => this.setState({ aVal: aVal + 1 }),
+      adjReasons: AR.map((x) => ({ label: x, bg: aReason === x ? '#4A388E' : '#FFFFFF', fg: aReason === x ? '#FFFFFF' : '#4A388E', pick: () => this.setState({ aReason: x }) })),
+      adjBtnBg: canAdj ? '#4A388E' : '#B8B2D0',
+      saveAdj: () => {
+        if (!canAdj) { toast(!aReason ? 'Elige el motivo del ajuste' : 'Cambia la cantidad para ajustar'); return; }
+        this.setState({
+          newAdj: [{ label: aFl.label, sede: aSede, from: aSys, to: aVal, reason: aReason, who: 'Sebastián', when: 'hoy · ahora' }, ...newAdj],
+          ovr: { ...ovr, [aSede + '|' + aF]: aVal }, adjOpen: false
+        });
+        toast('Ajuste guardado y anotado.');
+      }
+    };
+    return {
+      ...cor,
+      chips: chipDefs.map((c) => ({ label: c.label, dot: c.dot, bg: type === c.id ? '#4A388E' : '#FFFFFF', fg: type === c.id ? '#FFFFFF' : '#2B2152', pick: () => this.setState({ type: c.id }) })),
+      sedeAll: () => this.setState({ sede: 'all' }), sedeP: () => this.setState({ sede: 'Principal' }), sedeG: () => this.setState({ sede: 'Gacha' }),
+      saBg: on(sedeF, 'all'), saFg: onf(sedeF, 'all'), spBg: on(sedeF, 'Principal'), spFg: onf(sedeF, 'Principal'), sgBg: on(sedeF, 'Gacha'), sgFg: onf(sedeF, 'Gacha'),
+      rows, noRows: rows.length === 0,
+      hasSel: !!sBase, sel: s,
+      close: () => this.setState({ sel: null, fixing: false }),
+      notFixing: !fixing, fixing,
+      startFix: () => this.setState({ fixing: true, reason: null, fixVal: null }),
+      cancelFix: () => this.setState({ fixing: false }),
+      fixText2: sBase ? fmtV(sBase, curFix) : '',
+      fixDown: () => this.setState({ fixVal: Math.max(0, curFix - sBase.step) }),
+      fixUp: () => this.setState({ fixVal: curFix + sBase.step }),
+      reasons: R.map((x) => ({ label: x, bg: reason === x ? '#4A388E' : '#FFFFFF', fg: reason === x ? '#FFFFFF' : '#4A388E', pick: () => this.setState({ reason: x }) })),
+      applyBg: canApply ? '#4A388E' : '#B8B2D0',
+      applyFix: () => {
+        if (!canApply) { toast(!reason ? 'Elige el motivo de la corrección' : 'Cambia el valor para corregir'); return; }
+        this.setState({ fixes: { ...fixes, [sBase.id]: { now: curFix, reason } }, fixing: false });
+        toast('Corrección guardada. Quedó anotado el valor anterior.');
+      },
+      hasMsg: !!st.msg, msg: st.msg || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

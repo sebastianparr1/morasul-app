@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informes quincenales</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 40px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<sc-if value="{{ inReport }}" hint-placeholder-val="{{ false }}"><div role="button" onClick="{{ back }}" style="width:48px;height:48px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A388E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div></sc-if>
+<sc-if value="{{ inList }}" hint-placeholder-val="{{ true }}"><img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px"></sc-if>
+<div style="flex:1"><div style="font-size:14px;font-weight:700;color:#5B5280">Registro de cada quincena</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Informes</h1></div>
+<div style="background:#4A388E;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800">Solo admin</div>
+</div>
+
+<!-- LISTA -->
+<sc-if value="{{ inList }}" hint-placeholder-val="{{ true }}">
+<div style="background:#E8E4F6;border-radius:18px;padding:12px 14px;margin-top:16px;font-size:14px;font-weight:700;color:#3A2D70;line-height:1.4">El informe se crea solo el día 15 y el último día de cada mes. Queda guardado aquí para consultarlo o descargarlo en PDF.</div>
+<div style="background:#FFF1D6;border-radius:22px;padding:14px 16px;margin-top:12px">
+<div style="font-size:16px;font-weight:800;color:#7A4A00">16 – 30 nov 2026 · en curso</div>
+<div style="font-size:14px;font-weight:700;color:#7A4A00;margin-top:2px">Se genera el 30 de noviembre al cerrar el día.</div>
+</div>
+<div role="button" onClick="{{ openRep }}" style="background:#FFFFFF;border-radius:22px;padding:14px 16px;margin-top:12px;cursor:pointer">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:17px;font-weight:800">1 – 15 nov 2026</div><span style="border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;background:#DDF0C2;color:#2F5A12">Listo</span></div>
+<div style="font-size:14px;font-weight:700;color:#5B5280;margin-top:4px">Vendido $248.000 · Gastos $42.000 · Recogido $93.000</div>
+<div style="font-size:14px;font-weight:800;color:#4A388E;margin-top:8px">Abrir informe ›</div>
+</div>
+</sc-if>
+
+<!-- INFORME -->
+<sc-if value="{{ inReport }}" hint-placeholder-val="{{ false }}">
+<div style="background:#4A388E;color:#FFFFFF;border-radius:24px;padding:16px;margin-top:16px">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;line-height:1.2">Informe quincenal</div>
+<div style="font-size:15px;font-weight:700;color:#DAD4F0;margin-top:2px">1 al 15 de noviembre de 2026</div>
+<div style="font-size:13px;font-weight:700;color:#DAD4F0;margin-top:2px">Generado el 15/11/2026 11:59 p. m. · automático</div>
+<button style="width:100%;height:52px;border:0;border-radius:16px;background:#FFFFFF;color:#4A388E;font-size:16px;font-weight:800;cursor:pointer;margin-top:14px">Descargar PDF</button>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Resumen por sede</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:6px 14px;margin-top:10px">
+<sc-for list="{{ summary }}" as="r" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:6px;padding:10px 0;border-top:1px solid #ECE9F5;font-size:13px;font-weight:{{ r.w }};color:{{ r.fg }}"><span>{{ r.a }}</span><span style="text-align:right">{{ r.b }}</span><span style="text-align:right">{{ r.c }}</span><span style="text-align:right">{{ r.d }}</span></div>
+</sc-for>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Resultado</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:6px 16px;margin-top:10px">
+<div style="display:flex;justify-content:space-between;padding:11px 0;font-size:15px;font-weight:700"><span style="color:#5B5280">Ventas</span><span>$248.000</span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:700"><span style="color:#5B5280">Gastos</span><span style="color:#B23A1E">− $42.000</span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:16px;font-weight:800"><span>Ventas menos gastos</span><span>$206.000</span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:700"><span style="color:#5B5280">Nequi y Llave (a la cuenta)</span><span>$113.000</span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:16px;font-weight:800;color:#2F5A12"><span>Efectivo a recoger</span><span>$93.000</span></div>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:6px">Efectivo $135.000 − gastos $42.000. La base de caja no se cuenta.</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Gastos</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 16px;margin-top:10px">
+<sc-for list="{{ gastos }}" as="g" hint-placeholder-count="3">
+<div style="display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-top:1px solid #ECE9F5"><div><div style="font-size:15px;font-weight:800">{{ g.c }}</div><div style="font-size:13px;font-weight:700;color:#5B5280">{{ g.d }} · {{ g.cat }} · {{ g.s }}</div></div><div style="font-size:15px;font-weight:800">{{ g.a }}</div></div>
+</sc-for>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Recaudos y deudas</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 16px;margin-top:10px">
+<div style="display:flex;justify-content:space-between;padding:11px 0;font-size:15px;font-weight:700"><span>Gacha · 15 nov</span><span>$83.000 <span style="color:#2F5A12">Coincide</span></span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:700"><span>Principal · 15 nov</span><span>$10.000 <span style="color:#2F5A12">Coincide</span></span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:700"><span style="color:#5B5280">Deudas cobradas en la quincena</span><span>$5.000</span></div>
+<div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:800;color:#7A5A00"><span>Deudas pendientes al cierre</span><span>$29.000</span></div>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Sabores más vendidos</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 16px;margin-top:10px">
+<sc-for list="{{ top }}" as="t" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ECE9F5"><div style="width:24px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:15px;color:#9C97B5">{{ t.n }}</div><div style="flex:1;font-size:15px;font-weight:800">{{ t.name }}</div><div style="text-align:right;font-size:14px;font-weight:800">{{ t.u }} u.<div style="font-size:13px;font-weight:700;color:#5B5280">{{ t.m }}</div></div></div>
+</sc-for>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Desglose diario</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:6px 14px;margin-top:10px">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:6px;padding:8px 0;font-size:13px;font-weight:800;color:#5B5280"><span>Día</span><span style="text-align:right">Princ.</span><span style="text-align:right">Gacha</span><span style="text-align:right">Total $</span></div>
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:6px;padding:9px 0;border-top:1px solid #ECE9F5;font-size:13px;font-weight:700"><span>{{ d.d }}</span><span style="text-align:right">{{ d.p }}</span><span style="text-align:right">{{ d.g }}</span><span style="text-align:right;font-weight:800">{{ d.t }}</span></div>
+</sc-for>
+<div style="padding:10px 0 4px;border-top:1px solid #ECE9F5;font-size:13px;font-weight:700;color:#5B5280">Hubo ventas en 5 de los 15 días. Unidades por sede y dinero total.</div>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Auditoría</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:14px 16px;margin-top:10px">
+<div style="font-size:15px;font-weight:800">Correcciones de inventario</div>
+<sc-for list="{{ audit }}" as="a" hint-placeholder-count="3">
+<div style="padding:9px 0;border-top:1px solid #ECE9F5;margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800"><span>{{ a.f }} · {{ a.s }}</span><span>{{ a.chg }}</span></div><div style="font-size:13px;font-weight:700;color:#5B5280">{{ a.when }} · {{ a.why }} · {{ a.who }}</div></div>
+</sc-for>
+<div style="font-size:15px;font-weight:800;margin-top:12px">Recepciones con diferencia</div>
+<div style="font-size:14px;font-weight:700;color:#5B5280;margin-top:6px">Gacha, 12 nov: llegaron 11 de 12 Mango agua. Motivo: se derritió uno.</div>
+<div style="font-size:13px;font-weight:700;color:#7A7399;margin-top:10px">Auditoría de ejemplo para el diseño.</div>
+</div>
+<div style="font-size:13px;font-weight:700;color:#7A7399;margin-top:12px;text-align:center">Ventas y sabores reales; gastos, recaudos y deudas de ejemplo.</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const inRep = !!st.open;
+    const summary = [
+      { a: '', b: 'Principal', c: 'Gacha', d: 'Total', w: 800, fg: '#5B5280' },
+      { a: 'Helados', b: '57', c: '67', d: '124', w: 700, fg: '#2B2152' },
+      { a: 'Vendido', b: '$117.000', c: '$131.000', d: '$248.000', w: 800, fg: '#2B2152' },
+      { a: 'Efectivo', b: '$24.000', c: '$111.000', d: '$135.000', w: 700, fg: '#2B2152' },
+      { a: 'Nequi', b: '$93.000', c: '$0', d: '$93.000', w: 700, fg: '#2B2152' },
+      { a: 'Llave', b: '$0', c: '$20.000', d: '$20.000', w: 700, fg: '#2B2152' }
+    ];
+    const gastos = [
+      { c: 'Fruta (maracuyá y mora)', d: '5 nov', cat: 'Ingredientes', s: 'Principal', a: '$14.000' },
+      { c: 'Taxi del envío', d: '9 nov', cat: 'Transporte', s: 'Gacha', a: '$8.000' },
+      { c: 'Arreglo del congelador', d: '12 nov', cat: 'Arreglos', s: 'Gacha', a: '$20.000' }
+    ];
+    const NAMES = { QUE: 'Queso con bocadillo', GUA: 'Guanábana', MAC: 'Maracuyá crema', MOC: 'Mora crema', LIA: 'Limón agua', MAA: 'Maracuyá agua', LIC: 'Limón crema', NAR: 'Naranja', FEI: 'Feijoa' };
+    const top = [['QUE', 37, '$75.000'], ['GUA', 34, '$69.000'], ['MAC', 23, '$46.000'], ['MOC', 12, '$26.000'], ['LIA', 8, '$13.500'], ['MAA', 4, '$7.500'], ['LIC', 3, '$6.000'], ['NAR', 2, '$3.000'], ['FEI', 1, '$2.000']]
+      .map((t, i) => ({ n: i + 1, name: NAMES[t[0]], u: t[1], m: t[2] }));
+    const days = [
+      { d: 'Sáb 7', p: 0, g: 15, t: '$29.500' }, { d: 'Dom 8', p: 21, g: 0, t: '$44.000' }, { d: 'Lun 9', p: 36, g: 13, t: '$98.500' },
+      { d: 'Jue 12', p: 0, g: 23, t: '$44.500' }, { d: 'Dom 15', p: 0, g: 16, t: '$31.500' }
+    ];
+    const audit = [
+      { f: 'Mango agua', s: 'Gacha', chg: '3 → 2', when: '14 nov', why: 'Se dañó', who: 'Sebastián' },
+      { f: 'Queso con bocadillo', s: 'Principal', chg: '8 → 7', when: '15 nov', why: 'Conteo del viernes', who: 'Francy' }
+    ];
+    return { inList: !inRep, inReport: inRep, openRep: () => this.setState({ open: true }), back: () => this.setState({ open: false }), summary, gastos, top, days, audit };
+  }
+}
+</script>
+</body>
+</html>

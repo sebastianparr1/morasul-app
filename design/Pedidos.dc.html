@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pedidos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+
+<div style="position:absolute;top:0;left:0;right:0;bottom:{{ bottomPad }}px;overflow-y:auto;padding:20px 16px 24px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1"><div style="font-size:14px;font-weight:700;color:#5B5280">Gacha pide, Principal despacha</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Pedidos</h1></div>
+<div style="background:#E0452B;color:#FFFFFF;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800">{{ pendingCount }} por despachar</div>
+</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:18px;padding:4px;margin-top:14px">
+<button onClick="{{ goPedir }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;background: {{ t1Bg }};color: {{ t1Fg }}">Hacer pedido</button>
+<button onClick="{{ goDesp }}" style="flex:1.2;height:44px;border:0;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;background: {{ t2Bg }};color: {{ t2Fg }}">Por despachar</button>
+<button onClick="{{ goHist }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:14px;font-weight:800;cursor:pointer;background: {{ t3Bg }};color: {{ t3Fg }}">Historial</button>
+</div>
+
+<sc-if value="{{ viewPedir }}" hint-placeholder-val="{{ true }}">
+<div style="background:#E8E4F6;border-radius:18px;padding:12px 14px;margin-top:14px;font-size:14px;font-weight:700;color:#3A2D70;line-height:1.4">Pide solo lo que necesitas. Al enviar, a Principal le llega una alerta para preparar tu pedido.</div>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 14px;margin-top:12px">
+<sc-for list="{{ flavors }}" as="f" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ECE9F5">
+<div style="width:48px;height:48px;border-radius:16px;background: {{ f.bg }};display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" kind="{{ f.kind }}" fruit="{{ f.fruit }}" leaf="{{ f.leaf }}" size="34" hint-size="34px,34px"></dc-import></div>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800;line-height:1.15">{{ f.label }}</div><div style="font-size:13px;font-weight:700;color: {{ f.stockFg }}">En Gacha: {{ f.gacha }}</div></div>
+<div style="display:flex;align-items:center;gap:6px">
+<button aria-label="Quitar" onClick="{{ f.minus }}" style="width:44px;height:44px;border-radius:14px;border:0;background: {{ f.minusBg }};color:#4A388E;font-size:24px;font-weight:800;cursor:pointer">−</button>
+<div style="min-width:30px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{ f.n }}</div>
+<button aria-label="Agregar" onClick="{{ f.plus }}" style="width:44px;height:44px;border-radius:14px;border:0;background:#4A388E;color:#FFFFFF;font-size:24px;font-weight:800;cursor:pointer">+</button>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ viewDesp }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ orders }}" as="o" hint-placeholder-count="1">
+<div style="background:#FFFFFF;border-radius:24px;padding:16px;margin-top:14px">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px">Pedido de Gacha</div><div style="font-size:13px;font-weight:700;color:#5B5280">{{ o.who }} · {{ o.when }}</div></div>
+<span style="border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;background: {{ o.stBg }};color: {{ o.stFg }}">{{ o.status }}</span>
+</div>
+<div style="margin-top:8px">
+<sc-for list="{{ o.items }}" as="it" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #ECE9F5">
+<div style="width:40px;height:40px;border-radius:14px;background: {{ it.bg }};display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" kind="{{ it.kind }}" fruit="{{ it.fruit }}" leaf="{{ it.leaf }}" size="28" hint-size="28px,28px"></dc-import></div>
+<div style="flex:1"><div style="font-size:15px;font-weight:800;line-height:1.15">{{ it.label }}</div><div style="font-size:13px;font-weight:700;color: {{ it.fg }}">{{ it.note }}</div></div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{ it.n }}</div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ o.short }}" hint-placeholder-val="{{ true }}"><div style="background:#FFF1D6;color:#7A4A00;border-radius:14px;padding:10px 12px;margin-top:6px;font-size:13px;font-weight:800">Hay sabores con menos stock del pedido. Puedes enviar menos y se le avisa a Gacha.</div></sc-if>
+<sc-if value="{{ o.canSend }}" hint-placeholder-val="{{ true }}"><button onClick="{{ o.dispatch }}" style="width:100%;height:56px;border:0;border-radius:18px;background:#4A388E;color:#FFFFFF;font-size:16px;font-weight:800;cursor:pointer;margin-top:12px">Preparar envío con este pedido</button></sc-if>
+<sc-if value="{{ o.sent }}" hint-placeholder-val="{{ false }}"><div style="background:#DDF0C2;color:#2F5A12;border-radius:14px;padding:12px;margin-top:12px;font-size:14px;font-weight:800;text-align:center">Se creó el envío. Gacha lo confirma cuando llegue.</div></sc-if>
+</div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{ viewHist }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 14px;margin-top:14px">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="3">
+<div style="padding:12px 0;border-top:1px solid #ECE9F5">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:800">{{ h.date }}</div><span style="border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;background: {{ h.bg }};color: {{ h.fg }}">{{ h.status }}</span></div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:3px">{{ h.total }} helados · {{ h.detail }}</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{ viewPedir }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -4px 20px rgba(43,33,82,0.1);padding:14px 16px 0;box-sizing:border-box">
+<button onClick="{{ send }}" style="width:100%;height:60px;border:0;border-radius:20px;background: {{ sendBg }};color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">{{ sendText }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ doneOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(43,33,82,0.5)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:28px 20px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);text-align:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#DDF0C2;margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">¡Pedido enviado!</h2>
+<div style="font-size:15px;font-weight:700;color:#5B5280;margin-top:6px">{{ sentTotal }} helados pedidos a Principal. Ya les llegó la alerta.</div>
+<button onClick="{{ closeDone }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:20px">Listo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'pedir';
+    const base = [
+      { id: 'feijoa', label: 'Feijoa', bg: '#DDF0C2', fruit: '#8DC63F', leaf: '#4A7A1E', kind: 'oval', gacha: 4, principal: 20 },
+      { id: 'guanabana', label: 'Guanábana', bg: '#FBFAF2', fruit: '#CFD3BC', leaf: '#7C8A6C', kind: 'oval', gacha: 9, principal: 25 },
+      { id: 'limon', label: 'Limón crema', bg: '#BFD9A8', fruit: '#2F7D32', leaf: '#1F5A22', kind: 'lemon', gacha: 3, principal: 12 },
+      { id: 'limon-agua', label: 'Limón agua', bg: '#BFD9A8', fruit: '#2F7D32', leaf: '#1F5A22', kind: 'lemon', gacha: 7, principal: 15 },
+      { id: 'mango', label: 'Mango', bg: '#FFD3C2', fruit: '#F26B4E', leaf: '#4F7F2C', kind: 'mango', gacha: 2, principal: 18 },
+      { id: 'maracuya', label: 'Maracuyá crema', bg: '#FFF1A0', fruit: '#F0BE12', leaf: '#6F8A24', kind: 'round', gacha: 5, principal: 14 },
+      { id: 'maracuya-agua', label: 'Maracuyá agua', bg: '#FFF1A0', fruit: '#F0BE12', leaf: '#6F8A24', kind: 'round', gacha: 1, principal: 30 },
+      { id: 'mora', label: 'Mora crema', bg: '#DCCBF2', fruit: '#6A2FB8', leaf: '#4F7F2C', kind: 'cluster', gacha: 6, principal: 22 },
+      { id: 'mora-agua', label: 'Mora agua', bg: '#DCCBF2', fruit: '#6A2FB8', leaf: '#4F7F2C', kind: 'cluster', gacha: 8, principal: 16 },
+      { id: 'naranja', label: 'Naranja', bg: '#FFD9B0', fruit: '#F58220', leaf: '#4F7F2C', kind: 'round', gacha: 3, principal: 11 },
+      { id: 'queso', label: 'Queso con bocadillo', bg: '#E8BFC9', fruit: '#F3C649', leaf: '#8B1E3F', kind: 'wedge', gacha: 2, principal: 6 },
+    ];
+    const q = st.q || {};
+    const total = Object.keys(q).reduce((a, k) => a + q[k], 0);
+    const set = (id, n) => { const nq = { ...q }; if (n <= 0) delete nq[id]; else nq[id] = n; this.setState({ q: nq }); };
+    const flavors = base.map((f) => {
+      const n = q[f.id] || 0;
+      return { ...f, n, stockFg: f.gacha <= 5 ? '#B23A1E' : '#5B5280', minusBg: n ? '#E8E4F6' : '#F1EFF8', minus: () => set(f.id, n - 1), plus: () => set(f.id, n + 1) };
+    });
+    const byId = (id) => base.find((f) => f.id === id);
+    const sentOrd = st.disp;
+    const reqItems = [['maracuya-agua', 12], ['queso', 10], ['mora', 6]];
+    const items = reqItems.map((r) => { const f = byId(r[0]); const low = f.principal < r[1]; return { ...f, n: r[1], note: low ? 'Principal tiene ' + f.principal : 'Principal tiene ' + f.principal + ' · alcanza', fg: low ? '#B23A1E' : '#2F5A12' }; });
+    const orders = [{
+      who: 'Maria Claudia', when: 'hoy, hace 2 h', status: sentOrd ? 'Despachado' : 'Pendiente', stBg: sentOrd ? '#DDF0C2' : '#FDE0DD', stFg: sentOrd ? '#2F5A12' : '#8C1D18',
+      items, short: !sentOrd, canSend: !sentOrd, sent: !!sentOrd, dispatch: () => this.setState({ disp: true })
+    }];
+    if (st.sentQ) {
+      orders.push({ who: 'Maria Claudia', when: 'hoy, ahora', status: 'Pendiente', stBg: '#FDE0DD', stFg: '#8C1D18',
+        items: Object.keys(st.sentQ).map((k) => ({ ...byId(k), n: st.sentQ[k], note: 'Principal tiene ' + byId(k).principal, fg: '#5B5280' })), short: false, canSend: false, sent: false, dispatch: () => {} });
+    }
+    const pending = orders.filter((o) => o.status === 'Pendiente').length;
+    const hist = [
+      { date: 'Mié 19 nov', status: 'Recibido', bg: '#DDF0C2', fg: '#2F5A12', total: 28, detail: 'Queso 10, Guanábana 10, Mora 8' },
+      { date: 'Sáb 8 nov', status: 'Recibido con diferencia', bg: '#FFF1D6', fg: '#7A4A00', total: 24, detail: 'Llegó 1 menos de Mango' },
+      { date: 'Sáb 1 nov', status: 'Recibido', bg: '#DDF0C2', fg: '#2F5A12', total: 30, detail: 'Maracuyá 12, Queso 10, Limón 8' }
+    ];
+    const on = (t) => (tab === t ? '#4A388E' : 'transparent');
+    const onf = (t) => (tab === t ? '#FFFFFF' : '#4A388E');
+    return {
+      pendingCount: pending,
+      t1Bg: on('pedir'), t1Fg: onf('pedir'), t2Bg: on('desp'), t2Fg: onf('desp'), t3Bg: on('hist'), t3Fg: onf('hist'),
+      goPedir: () => this.setState({ tab: 'pedir' }), goDesp: () => this.setState({ tab: 'desp' }), goHist: () => this.setState({ tab: 'hist' }),
+      viewPedir: tab === 'pedir', viewDesp: tab === 'desp', viewHist: tab === 'hist',
+      bottomPad: tab === 'pedir' ? 96 : 0,
+      flavors, orders, hist,
+      sendBg: total ? '#4A388E' : '#B8B2D0',
+      sendText: total ? 'Enviar pedido (' + total + ' helados)' : 'Elige cuántos necesitas',
+      send: () => { if (total) this.setState({ sentQ: q, q: {}, sentTotal: total, done: true }); },
+      doneOpen: !!st.done, sentTotal: st.sentTotal || 0,
+      closeDone: () => this.setState({ done: false, tab: 'desp' })
+    };
+  }
+}
+</script>
+</body>
+</html>

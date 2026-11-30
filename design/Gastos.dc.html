@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gastos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 130px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1">
+<div style="font-size:13px;font-weight:700;color:#5B5280">Registra: Sebastián</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Gastos</h1>
+</div>
+<div style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800"><span style="width:8px;height:8px;border-radius:50%;background:#2E9D5B"></span>En línea</div>
+</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:18px;padding:4px;margin-top:16px">
+<button onClick="{{ goNew }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ newBg }};color: {{ newFg }}">Registrar</button>
+<button onClick="{{ goList }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ listBg }};color: {{ listFg }}">Historial</button>
+</div>
+
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ true }}">
+
+<div style="background:#4A388E;color:#FFFFFF;border-radius:24px;padding:16px;margin-top:14px;text-align:center">
+<div style="font-size:13px;font-weight:700;color:#DAD4F0">¿Cuánto se gastó?</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:44px;line-height:1.15;margin-top:2px">{{ amountText }}</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="6">
+<button aria-label="{{ k.aria }}" onClick="{{ k.press }}" style="height:52px;border:0;border-radius:16px;background:#FFFFFF;color:#2B2152;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;cursor:pointer">{{ k.label }}</button>
+</sc-for>
+</div>
+
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:18px">¿En qué?</div>
+<input type="text" placeholder="Ej: Leche para las cremas" value="{{ concept }}" onInput="{{ setConcept }}" style="width:100%;box-sizing:border-box;height:52px;border-radius:16px;border:2px solid #CDC6E4;background:#FFFFFF;padding:0 14px;font-size:16px;font-weight:700;color:#2B2152;margin-top:6px;outline:none">
+
+<div role="button" onClick="{{ togglePhoto }}" style="display:flex;align-items:center;gap:12px;height:56px;border-radius:18px;margin-top:14px;padding:0 14px;box-sizing:border-box;cursor:pointer;background: {{ photoBg }};border:2px dashed {{ photoRing }};color: {{ photoFg }};font-size:15px;font-weight:800"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{{ photoFg }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg><span style="flex:1">{{ photoText }}</span><span style="font-size:13px;font-weight:700">{{ photoHint }}</span></div>
+
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:16px">Categoría</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="6">
+<div role="button" onClick="{{ c.pick }}" style="height:42px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;cursor:pointer;background: {{ c.bg }};border:3px solid {{ c.ring }}"><span style="width:10px;height:10px;border-radius:50%;background: {{ c.dot }}"></span>{{ c.label }}</div>
+</sc-for>
+</div>
+
+<div style="display:flex;gap:12px;margin-top:16px">
+<div style="flex:1">
+<div style="font-size:13px;font-weight:800;color:#5B5280">Sede</div>
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:6px">
+<button onClick="{{ sedeP }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ sPBg }};color: {{ sPFg }}">Principal</button>
+<button onClick="{{ sedeG }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ sGBg }};color: {{ sGFg }}">Gacha</button>
+</div>
+</div>
+<div style="flex:1">
+<div style="font-size:13px;font-weight:800;color:#5B5280">Salió de</div>
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:6px">
+<button onClick="{{ origEf }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ oEBg }};color: {{ oEFg }}">Efectivo</button>
+<button onClick="{{ origNq }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ oNBg }};color: {{ oNFg }}">Nequi</button>
+</div>
+</div>
+</div>
+
+</sc-if>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<div style="background:#4A388E;color:#FFFFFF;border-radius:24px;padding:16px;margin-top:14px">
+<div style="font-size:13px;font-weight:700;color:#DAD4F0">Quincena 16 – 30 nov</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:40px;line-height:1.15;margin-top:2px">{{ totalText }}</div>
+<div style="display:flex;gap:10px;margin-top:10px">
+<div style="flex:1;background:rgba(255,255,255,0.16);border-radius:14px;padding:8px 12px"><div style="font-size:13px;font-weight:700;color:#DAD4F0">Efectivo</div><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{ efText }}</div></div>
+<div style="flex:1;background:rgba(255,255,255,0.16);border-radius:14px;padding:8px 12px"><div style="font-size:13px;font-weight:700;color:#DAD4F0">Nequi</div><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{ nqText }}</div></div>
+</div>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Por categoría</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:6px 14px;margin-top:10px">
+<sc-for list="{{ byCat }}" as="b" hint-placeholder-count="4">
+<div style="padding:8px 0;border-top:1px solid #ECE9F5">
+<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background: {{ b.dot }}"></span>{{ b.label }}</span><span>{{ b.text }}</span></div>
+<div style="height:8px;border-radius:4px;background:#ECE9F5;margin-top:6px"><div style="height:8px;border-radius:4px;background: {{ b.dot }};width: {{ b.pct }}%"></div></div>
+</div>
+</sc-for>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Historial de gastos</h2>
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:10px">
+<sc-for list="{{ sedeF }}" as="f" hint-placeholder-count="3">
+<button onClick="{{ f.pick }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;background: {{ f.bg }};color: {{ f.fg }}">{{ f.label }}</button>
+</sc-for></div>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 14px;margin-top:10px">
+<sc-for list="{{ items }}" as="g" hint-placeholder-count="4">
+<div role="button" onClick="{{ g.open }}" style="display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 0;border-top:1px solid #ECE9F5;cursor:pointer">
+<div style="width:10px;align-self:stretch;border-radius:5px;background: {{ g.dot }}"></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:800;line-height:1.15">{{ g.concept }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ g.date }} · {{ g.cat }} · {{ g.sede }}</div>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px"><span style="font-size:13px;font-weight:700;color:#5B5280">{{ g.who }} · {{ g.orig }}</span>
+<sc-if value="{{ g.photo }}" hint-placeholder-val="{{ true }}"><span style="background:#E8E4F6;color:#4A388E;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800">Recibo</span></sc-if>
+<sc-if value="{{ g.edited }}" hint-placeholder-val="{{ false }}"><span style="background:#FFF1D6;color:#7A4A00;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800">Editado</span></sc-if></div>
+</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px">{{ g.amountText }}</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:10px;text-align:center">Datos de ejemplo. Toca un gasto para verlo. Solo el admin puede editarlo o anularlo, siempre con motivo.</div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -4px 20px rgba(43,33,82,0.1);padding:14px 16px 0;box-sizing:border-box">
+<button onClick="{{ save }}" style="width:100%;height:60px;border:0;border-radius:20px;background: {{ saveBg }};color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">{{ saveText }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:16px;right:16px;bottom:112px;background:#2B2152;color:#FFFFFF;border-radius:16px;padding:12px 16px;font-size:13px;font-weight:800;text-align:center">{{ msg }}</div>
+</sc-if>
+
+<sc-if value="{{ doneOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(43,33,82,0.5)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:28px 20px 28px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);text-align:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#DDF0C2;margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500 10 17.500 19 7.500"/></svg></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">¡Gasto guardado!</h2>
+<div style="font-size:15px;font-weight:800;margin-top:8px">{{ doneLine1 }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:4px">{{ doneLine2 }}</div>
+<button onClick="{{ again }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:20px">Registrar otro</button>
+<button onClick="{{ seeList }}" style="display:block;width:100%;height:52px;border:2px solid #4A388E;border-radius:20px;background:#FFFFFF;color:#4A388E;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px">Ver resumen</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ gOpen }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar" onClick="{{ gClose }}" style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;border:0;background:rgba(43,33,82,0.5);cursor:pointer"></button>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);max-height:720px;overflow-y:auto">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<sc-if value="{{ gView }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;flex:1;padding-right:8px">{{ gConcept }}</h2><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;color:#4A388E">{{ gAmount }}</div></div>
+<div style="margin-top:8px;background:#E8ECF2;border-radius:18px;padding:4px 14px">
+<div style="display:flex;justify-content:space-between;padding:9px 0;font-size:14px;font-weight:700"><span style="color:#5B5280">Categoría</span><span style="font-weight:800">{{ gCat }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #D8DCE8;font-size:14px;font-weight:700"><span style="color:#5B5280">Sede</span><span style="font-weight:800">{{ gSede }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #D8DCE8;font-size:14px;font-weight:700"><span style="color:#5B5280">Salió de</span><span style="font-weight:800">{{ gOrig }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #D8DCE8;font-size:14px;font-weight:700"><span style="color:#5B5280">Lo registró</span><span style="font-weight:800">{{ gWho }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #D8DCE8;font-size:14px;font-weight:700"><span style="color:#5B5280">Fecha</span><span style="font-weight:800">{{ gDate }}</span></div>
+</div>
+<sc-if value="{{ gPhoto }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top:12px;height:120px;border-radius:18px;background:repeating-linear-gradient(135deg,#EFEAF8,#EFEAF8 10px,#E4DDF3 10px,#E4DDF3 20px);display:flex;align-items:center;justify-content:center;gap:8px;color:#4A388E;font-size:14px;font-weight:800"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4A388E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg>Foto del recibo</div>
+</sc-if>
+<sc-if value="{{ gNoPhoto }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px;font-size:14px;font-weight:700;color:#5B5280">Sin foto del recibo.</div></sc-if>
+<sc-if value="{{ gEdited }}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1D6;color:#7A4A00;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:700;line-height:1.35">Editado por el admin. Motivo: {{ gReasonShown }}</div></sc-if>
+<button onClick="{{ gStartEdit }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:16px">Editar gasto</button>
+<button onClick="{{ gStartVoid }}" style="display:block;width:100%;height:52px;border:2px solid #B23A1E;border-radius:20px;background:#FFFFFF;color:#B23A1E;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px">Anular gasto</button>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:8px;text-align:center">Editar y anular son solo para el admin.</div>
+</sc-if>
+<sc-if value="{{ gEditing }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{ gEditTitle }}</h2>
+<sc-if value="{{ gIsEdit }}" hint-placeholder-val="{{ true }}">
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Monto</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:6px"><button aria-label="Menos" onClick="{{ eDn }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#E8ECF2;font-size:22px;font-weight:800;color:#4A388E;cursor:pointer">−</button><span style="flex:1;text-align:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px">{{ eAmount }}</span><button aria-label="Más" onClick="{{ eUp }}" style="width:48px;height:48px;border-radius:50%;border:0;background:#E8ECF2;font-size:22px;font-weight:800;color:#4A388E;cursor:pointer">+</button></div>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">¿En qué?</div>
+<input type="text" value="{{ eConcept }}" onInput="{{ setEConcept }}" style="width:100%;box-sizing:border-box;height:48px;border-radius:14px;border:2px solid #CDC6E4;padding:0 12px;font-size:15px;font-weight:700;margin-top:6px;outline:none">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<sc-for list="{{ eCats }}" as="c" hint-placeholder-count="6">
+<div role="button" onClick="{{ c.pick }}" style="height:42px;padding:0 14px;border-radius:999px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;cursor:pointer;background: {{ c.bg }};border:3px solid {{ c.ring }}"><span style="width:10px;height:10px;border-radius:50%;background: {{ c.dot }}"></span>{{ c.label }}</div>
+</sc-for></div>
+</sc-if>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Motivo (obligatorio)</div>
+<input type="text" value="{{ eReason }}" onInput="{{ setEReason }}" placeholder="Ej: me equivoqué en el monto" style="width:100%;box-sizing:border-box;height:48px;border-radius:14px;border:2px solid #CDC6E4;padding:0 12px;font-size:15px;font-weight:700;margin-top:6px;outline:none">
+<button onClick="{{ eSave }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background: {{ eSaveBg }};color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px">{{ eSaveText }}</button>
+<button onClick="{{ eCancel }}" style="display:block;width:100%;height:52px;border:2px solid #4A388E;border-radius:20px;background:#FFFFFF;color:#4A388E;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px">Cancelar</button>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const money = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const C = [
+      { id: 'ing', label: 'Ingredientes', bg: '#DDF0C2', dot: '#4F7F1A' },
+      { id: 'emp', label: 'Empaques', bg: '#FFE3B8', dot: '#C77A12' },
+      { id: 'tra', label: 'Transporte', bg: '#D6E4F7', dot: '#2F6DB5' },
+      { id: 'ser', label: 'Servicios', bg: '#FFF1A0', dot: '#B89400' },
+      { id: 'arr', label: 'Arreglos', bg: '#E8D5C4', dot: '#8A5A33' },
+      { id: 'otr', label: 'Otros', bg: '#E4E1EE', dot: '#6B6490' }
+    ];
+    const cat = (id) => C.find((c) => c.id === id);
+    const view = st.view || 'new';
+    const digits = st.digits || '';
+    const amount = digits === '' ? 0 : parseInt(digits, 10);
+    const concept = st.concept || '';
+    const sel = st.cat || null;
+    const sede = st.sede || 'Principal';
+    const orig = st.orig || 'Efectivo';
+    const added = st.added || [];
+    const base = [
+      { date: '26 nov', concept: 'Leche y crema', cat: 'ing', sede: 'Principal', who: 'Francy', orig: 'Efectivo', amount: 85000, photo: true },
+      { date: '26 nov', concept: 'Pulpa de mora', cat: 'ing', sede: 'Principal', who: 'Francy', orig: 'Nequi', amount: 62000 },
+      { date: '25 nov', concept: 'Bolsas y palitos', cat: 'emp', sede: 'Principal', who: 'Sebastián', orig: 'Efectivo', amount: 38000, photo: true },
+      { date: '24 nov', concept: 'Gasolina del envío a Gacha', cat: 'tra', sede: 'Principal', who: 'Sebastián', orig: 'Efectivo', amount: 20000 },
+      { date: '22 nov', concept: 'Recibo de la luz', cat: 'ser', sede: 'Principal', who: 'Sebastián', orig: 'Nequi', amount: 145000, photo: true },
+      { date: '20 nov', concept: 'Arreglo de la nevera', cat: 'arr', sede: 'Gacha', who: 'Gloria', orig: 'Efectivo', amount: 60000 }
+    ];
+    const gone = st.gone || [];
+    const edits = st.edits || {};
+    const all0 = [...added, ...base].map((g, i) => ({ ...g, id: g.id || 'b' + i }));
+    const sf2 = st.sedeF || 'Todas';
+    const all = all0.filter((g) => !gone.includes(g.id)).map((g) => (edits[g.id] ? { ...g, ...edits[g.id], edited: true } : g));
+    const shown = all.filter((g) => sf2 === 'Todas' || g.sede === sf2);
+    const gsel = all.find((g) => g.id === st.gsel) || null;
+    const ged = st.ged || null;
+    const reasonOk = !!ged && (ged.reason || '').trim() !== '';
+    const total = all.reduce((a, g) => a + g.amount, 0);
+    const ef = all.filter((g) => g.orig === 'Efectivo').reduce((a, g) => a + g.amount, 0);
+    const toast = (t) => { this.setState({ msg: t }); setTimeout(() => this.setState({ msg: '' }), 1800); };
+    const press = (d) => () => { if ((digits + d).length > 9) return; this.setState({ digits: (digits + d).replace(/^0+/, '') }); };
+    const keys = [
+      ...['1','2','3','4','5','6','7','8','9'].map((d) => ({ label: d, aria: d, press: press(d) })),
+      { label: '000', aria: 'Tres ceros', press: press('000') },
+      { label: '0', aria: '0', press: press('0') },
+      { label: '⌫', aria: 'Borrar', press: () => this.setState({ digits: digits.slice(0, -1) }) }
+    ];
+    const ok = amount > 0 && concept.trim() !== '' && !!sel;
+    const on = (v) => view === v;
+    const sb = (a, b) => (a === b ? '#4A388E' : 'transparent');
+    const sf = (a, b) => (a === b ? '#FFFFFF' : '#4A388E');
+    const byCat = C.map((c) => {
+      const t = all.filter((g) => g.cat === c.id).reduce((a, g) => a + g.amount, 0);
+      return { label: c.label, dot: c.dot, t, text: money(t), pct: total ? Math.max(2, Math.round((t / total) * 100)) : 0 };
+    }).filter((b) => b.t > 0).sort((a, b) => b.t - a.t);
+    return {
+      goNew: () => this.setState({ view: 'new' }), goList: () => this.setState({ view: 'list' }),
+      newBg: sb(view, 'new'), newFg: sf(view, 'new'), listBg: sb(view, 'list'), listFg: sf(view, 'list'),
+      isNew: on('new'), isList: on('list'),
+      amountText: money(amount),
+      keys,
+      concept,
+      togglePhoto: () => this.setState({ photo: !st.photo }),
+      photoBg: st.photo ? '#DDF0C2' : '#FFFFFF', photoRing: st.photo ? '#2E7D1E' : '#CDC6E4', photoFg: st.photo ? '#2F5A12' : '#4A388E',
+      photoText: st.photo ? 'Foto del recibo agregada' : 'Foto del recibo', photoHint: st.photo ? 'Toca para quitar' : 'Opcional',
+      setConcept: (e) => this.setState({ concept: e && e.target ? e.target.value : '' }),
+      cats: C.map((c) => ({ ...c, ring: sel === c.id ? c.dot : 'transparent', pick: () => this.setState({ cat: c.id }) })),
+      sedeP: () => this.setState({ sede: 'Principal' }), sedeG: () => this.setState({ sede: 'Gacha' }),
+      sPBg: sb(sede, 'Principal'), sPFg: sf(sede, 'Principal'), sGBg: sb(sede, 'Gacha'), sGFg: sf(sede, 'Gacha'),
+      origEf: () => this.setState({ orig: 'Efectivo' }), origNq: () => this.setState({ orig: 'Nequi' }),
+      oEBg: sb(orig, 'Efectivo'), oEFg: sf(orig, 'Efectivo'), oNBg: sb(orig, 'Nequi'), oNFg: sf(orig, 'Nequi'),
+      saveBg: ok ? '#4A388E' : '#B8B2D0',
+      saveText: ok ? 'Guardar ' + money(amount) : 'Falta monto, motivo o categoría',
+      save: () => {
+        if (!ok) { toast(amount === 0 ? 'Escribe el monto' : concept.trim() === '' ? 'Escribe en qué se gastó' : 'Elige una categoría'); return; }
+        this.setState({
+          added: [{ id: 'n' + added.length, photo: !!st.photo, date: '29 nov', concept: concept.trim(), cat: sel, sede, who: 'Sebastián', orig, amount }, ...added],
+          done: { l1: money(amount) + ' · ' + cat(sel).label, l2: concept.trim() + ' · ' + sede + ' · ' + orig }
+        });
+      },
+      doneOpen: !!st.done,
+      doneLine1: st.done ? st.done.l1 : '', doneLine2: st.done ? st.done.l2 : '',
+      again: () => this.setState({ photo: false, done: null, digits: '', concept: '', cat: null }),
+      seeList: () => this.setState({ photo: false, done: null, digits: '', concept: '', cat: null, view: 'list' }),
+      hasMsg: !!st.msg, msg: st.msg || '',
+      totalText: money(total), efText: money(ef), nqText: money(total - ef),
+      byCat,
+      items: shown.map((g) => ({ ...g, cat: cat(g.cat).label, dot: cat(g.cat).dot, amountText: money(g.amount), open: () => this.setState({ gsel: g.id, ged: null }) })),
+      sedeF: ['Todas', 'Principal', 'Gacha'].map((n) => ({ label: n, bg: sf2 === n ? '#4A388E' : 'transparent', fg: sf2 === n ? '#FFFFFF' : '#4A388E', pick: () => this.setState({ sedeF: n }) })),
+      gOpen: !!gsel, gView: !!gsel && !ged, gEditing: !!gsel && !!ged, gClose: () => this.setState({ gsel: null, ged: null }),
+      gConcept: gsel ? gsel.concept : '', gAmount: gsel ? money(gsel.amount) : '', gCat: gsel ? cat(gsel.cat).label : '', gSede: gsel ? gsel.sede : '', gOrig: gsel ? gsel.orig : '', gWho: gsel ? gsel.who : '', gDate: gsel ? gsel.date + ' 2026' : '',
+      gPhoto: !!(gsel && gsel.photo), gNoPhoto: !!gsel && !gsel.photo, gEdited: !!(gsel && gsel.edited), gReasonShown: gsel && edits[gsel.id] ? edits[gsel.id].reason : '',
+      gStartEdit: () => this.setState({ ged: { mode: 'edit', amount: gsel.amount, concept: gsel.concept, cat: gsel.cat, reason: '' } }),
+      gStartVoid: () => this.setState({ ged: { mode: 'void', reason: '' } }),
+      gIsEdit: !!ged && ged.mode === 'edit', gEditTitle: ged && ged.mode === 'void' ? 'Anular gasto' : 'Editar gasto',
+      eAmount: ged && ged.amount != null ? money(ged.amount) : '', eConcept: ged ? ged.concept || '' : '', eReason: ged ? ged.reason : '',
+      eDn: () => this.setState({ ged: { ...ged, amount: Math.max(500, ged.amount - 500) } }), eUp: () => this.setState({ ged: { ...ged, amount: ged.amount + 500 } }),
+      setEConcept: (e) => this.setState({ ged: { ...ged, concept: e && e.target ? e.target.value : '' } }),
+      setEReason: (e) => this.setState({ ged: { ...ged, reason: e && e.target ? e.target.value : '' } }),
+      eCats: C.map((c) => ({ ...c, ring: ged && ged.cat === c.id ? c.dot : 'transparent', pick: () => this.setState({ ged: { ...ged, cat: c.id } }) })),
+      eSaveBg: reasonOk ? (ged && ged.mode === 'void' ? '#B23A1E' : '#4A388E') : '#B8B2D0', eSaveText: ged && ged.mode === 'void' ? 'Anular este gasto' : 'Guardar cambios',
+      eSave: () => { if (!reasonOk) { toast('Escribe el motivo'); return; }
+        if (ged.mode === 'void') this.setState({ gone: [...gone, gsel.id], gsel: null, ged: null });
+        else this.setState({ edits: { ...edits, [gsel.id]: { amount: ged.amount, concept: ged.concept, cat: ged.cat, reason: ged.reason.trim() } }, gsel: null, ged: null }); },
+      eCancel: () => this.setState({ ged: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

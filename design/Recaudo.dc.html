@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Recaudo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+<div style="position:absolute;top:0;left:0;right:0;bottom:{{ bottomPad }}px;overflow-y:auto;padding:20px 16px 24px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1"><div style="font-size:14px;font-weight:700;color:#5B5280">Efectivo que recoges</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Recaudo</h1></div>
+<div style="background:#4A388E;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800">Solo admin</div>
+</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:18px;padding:4px;margin-top:14px">
+<button onClick="{{ goHoy }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ vHoyBg }};color: {{ vHoyFg }}">Recoger</button>
+<button onClick="{{ goHist }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ vHistBg }};color: {{ vHistFg }}">Anteriores</button>
+</div>
+
+<sc-if value="{{ viewHoy }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:10px">
+<button onClick="{{ pickG }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;background: {{ gBg }};color: {{ gFg }}">Gacha</button>
+<button onClick="{{ pickP }}" style="flex:1;height:42px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;background: {{ pBg }};color: {{ pFg }}">Principal</button>
+</div>
+
+<div style="background:#4A388E;color:#FFFFFF;border-radius:26px;padding:18px;margin-top:12px">
+<div style="font-size:14px;font-weight:700;color:#DAD4F0">Debes recibir en {{ sedeName }}</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:46px;line-height:1.15">{{ toCollect }}</div>
+<div style="font-size:14px;font-weight:700;color:#DAD4F0">Desde el último recaudo, {{ lastDate }}</div>
+</div>
+
+<div style="background:#FFFFFF;border-radius:24px;padding:6px 16px;margin-top:12px">
+<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:15px;font-weight:700"><span style="color:#5B5280">Efectivo vendido</span><span>{{ cashSold }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #ECE9F5;font-size:15px;font-weight:700"><span style="color:#5B5280">Gastos pagados con la caja</span><span style="color:#B23A1E">− {{ spent }}</span></div>
+<div style="display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #ECE9F5;font-size:16px;font-weight:800"><span>Para ti</span><span>{{ toCollect }}</span></div>
+</div>
+
+<div style="background:#E8E4F6;border-radius:20px;padding:14px 16px;margin-top:12px">
+<div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#3A2D70"><span>En la caja debe haber</span><span>{{ inBox }}</span></div>
+<div style="font-size:14px;font-weight:700;color:#3A2D70;margin-top:4px;line-height:1.4">Base fija {{ base }} + {{ toCollect }} para ti. La base se queda en la caja para los vueltos.</div>
+</div>
+
+<h2 style="margin:20px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px">Gastos descontados</h2>
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 16px;margin-top:10px">
+<sc-for list="{{ expenses }}" as="e" hint-placeholder-count="2">
+<div style="display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-top:1px solid #ECE9F5"><div><div style="font-size:15px;font-weight:800">{{ e.concept }}</div><div style="font-size:13px;font-weight:700;color:#5B5280">{{ e.cat }} · {{ e.date }}</div></div><div style="font-size:15px;font-weight:800">{{ e.amount }}</div></div>
+</sc-for>
+<sc-if value="{{ noExp }}" hint-placeholder-val="{{ false }}"><div style="padding:16px 0;text-align:center;font-size:14px;font-weight:700;color:#5B5280">Sin gastos desde el último recaudo.</div></sc-if>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:8px;text-align:center">Nequi y Llave ({{ digital }}) llegan directo a la cuenta de la empresa: no se recogen.</div>
+<div style="font-size:13px;font-weight:700;color:#7A7399;margin-top:4px;text-align:center">Gastos de ejemplo, hasta que exista el registro real.</div>
+</sc-if>
+
+<sc-if value="{{ viewHist }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border-radius:24px;padding:4px 16px;margin-top:14px">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="3">
+<div style="padding:13px 0;border-top:1px solid #ECE9F5">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:16px;font-weight:800">{{ h.date }} · {{ h.sede }}</div><div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px">{{ h.got }}</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:13px;font-weight:700;color:#5B5280"><span>Esperado {{ h.exp }}</span><span style="color: {{ h.fg }}">{{ h.diff }}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{ viewHoy }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -4px 20px rgba(43,33,82,0.1);padding:14px 16px 0;box-sizing:border-box">
+<button onClick="{{ openSheet }}" style="width:100%;height:60px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">Registrar lo que recogí</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div role="button" onClick="{{ closeSheet }}" style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(43,33,82,0.5)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 28px;box-shadow:0 -8px 30px rgba(43,33,82,0.2)">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<h2 style="margin:16px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">¿Cuánto recogiste en {{ sedeName }}?</h2>
+<div style="font-size:14px;font-weight:700;color:#5B5280;margin-top:4px">Esperado: {{ toCollect }}</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px">
+<button aria-label="Menos" onClick="{{ down }}" style="width:56px;height:56px;border-radius:18px;border:0;background:#E8E4F6;color:#4A388E;font-size:28px;font-weight:800;cursor:pointer">−</button>
+<div style="min-width:150px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:34px">{{ gotText }}</div>
+<button aria-label="Más" onClick="{{ up }}" style="width:56px;height:56px;border-radius:18px;border:0;background:#4A388E;color:#FFFFFF;font-size:28px;font-weight:800;cursor:pointer">+</button>
+</div>
+<div style="text-align:center;margin-top:10px"><span style="display:inline-block;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:800;background: {{ diffBg }};color: {{ diffFg }}">{{ diffText }}</span></div>
+<button onClick="{{ confirm }}" style="width:100%;height:58px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:18px">Confirmar recaudo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ doneOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(43,33,82,0.5)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:28px 20px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);text-align:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#DDF0C2;margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">Recaudo guardado</h2>
+<div style="font-size:15px;font-weight:700;color:#5B5280;margin-top:6px;line-height:1.45">{{ doneText }}</div>
+<button onClick="{{ closeDone }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:20px">Listo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const view = st.view || 'hoy';
+    const sede = st.sede || 'G';
+    const money = (n) => (n < 0 ? '−$' : '$') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const BASE = 80000;
+    const D = {
+      G: { name: 'Gacha', last: '22 nov', cash: 94500, digital: 0, exp: [['Hielo y empaques', 'Empaques', '23 nov', 11000], ['Transporte', 'Transporte', '25 nov', 7000]] },
+      P: { name: 'Principal', last: '22 nov', cash: 47500, digital: 12000, exp: [['Fruta para mora', 'Ingredientes', '24 nov', 9000]] }
+    };
+    const d = D[sede];
+    const spent = d.exp.reduce((a, e) => a + e[3], 0);
+    const toCollect = d.cash - spent;
+    const got = st.got == null ? toCollect : st.got;
+    const diff = got - toCollect;
+    const done = st.done || null;
+    const hist = [
+      { date: '22 nov', sede: 'Gacha', got: 96000, exp: 96000 },
+      { date: '22 nov', sede: 'Principal', got: 41000, exp: 42000 },
+      { date: '8 nov', sede: 'Gacha', got: 88500, exp: 88500 }
+    ].concat(st.log || []);
+    const on = (a, b) => (a === b ? '#4A388E' : 'transparent');
+    const onf = (a, b) => (a === b ? '#FFFFFF' : '#4A388E');
+    return {
+      goHoy: () => this.setState({ view: 'hoy' }), goHist: () => this.setState({ view: 'hist' }),
+      vHoyBg: on(view, 'hoy'), vHoyFg: onf(view, 'hoy'), vHistBg: on(view, 'hist'), vHistFg: onf(view, 'hist'),
+      viewHoy: view === 'hoy', viewHist: view === 'hist', bottomPad: view === 'hoy' ? 96 : 0,
+      pickG: () => this.setState({ sede: 'G', got: null }), pickP: () => this.setState({ sede: 'P', got: null }),
+      gBg: on(sede, 'G'), gFg: onf(sede, 'G'), pBg: on(sede, 'P'), pFg: onf(sede, 'P'),
+      sedeName: d.name, lastDate: d.last, toCollect: money(toCollect), cashSold: money(d.cash), spent: money(spent), base: money(BASE), inBox: money(BASE + toCollect), digital: money(d.digital),
+      expenses: d.exp.map((e) => ({ concept: e[0], cat: e[1], date: e[2], amount: money(e[3]) })), noExp: d.exp.length === 0,
+      hist: hist.slice().reverse().map((h) => ({ date: h.date, sede: h.sede, got: money(h.got), exp: money(h.exp), diff: h.got === h.exp ? 'Coincide' : (h.got > h.exp ? 'Sobran ' : 'Faltan ') + money(Math.abs(h.got - h.exp)), fg: h.got === h.exp ? '#2F5A12' : '#B23A1E' })),
+      sheetOpen: !!st.sheet, openSheet: () => this.setState({ sheet: true, got: toCollect }), closeSheet: () => this.setState({ sheet: false }),
+      gotText: money(got), down: () => this.setState({ got: Math.max(0, got - 500) }), up: () => this.setState({ got: got + 500 }),
+      diffText: diff === 0 ? 'Coincide con lo esperado' : diff > 0 ? 'Sobran ' + money(diff) : 'Faltan ' + money(-diff),
+      diffBg: diff === 0 ? '#DDF0C2' : '#FDE0DD', diffFg: diff === 0 ? '#2F5A12' : '#8C1D18',
+      confirm: () => this.setState({ sheet: false, log: (st.log || []).concat([{ date: 'Hoy', sede: d.name, got, exp: toCollect }]), done: 'Recogiste ' + money(got) + ' en ' + d.name + (diff === 0 ? ', justo lo esperado.' : diff > 0 ? '; sobraron ' + money(diff) + '.' : '; faltaron ' + money(-diff) + '.') + ' La base de ' + money(BASE) + ' se quedó en la caja.' }),
+      doneOpen: !!done, doneText: done || '', closeDone: () => this.setState({ done: null, view: 'hist' })
+    };
+  }
+}
+</script>
+</body>
+</html>

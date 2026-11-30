@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alertas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 40px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<div role="button" style="width:48px;height:48px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A388E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></div>
+<div style="flex:1"><h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Alertas</h1>
+<div style="font-size:14px;font-weight:700;color:#5B5280">{{ summary }}</div></div>
+</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:16px;padding:4px;margin-top:14px">
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="4">
+<button onClick="{{ r.pick }}" style="flex:1;height:40px;border:0;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;background: {{ r.bg }};color: {{ r.fg }}">{{ r.label }}</button>
+</sc-for>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:6px;text-align:center">Vista de ejemplo: cada rol ve solo sus alertas</div>
+
+<div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+<div role="button" onClick="{{ fAll }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ allBg }};color: {{ allFg }}">Todas</div>
+<div role="button" onClick="{{ fNew }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ newBg }};color: {{ newFg }}">Sin leer</div>
+<div style="flex:1"></div>
+<sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}"><div role="button" onClick="{{ readAll }}" style="height:40px;padding:0 4px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#4A388E;cursor:pointer">Marcar leídas</div></sc-if>
+</div>
+
+<sc-for list="{{ items }}" as="a" hint-placeholder-count="4">
+<div role="button" onClick="{{ a.open }}" style="background:#FFFFFF;border-radius:22px;padding:14px;margin-top:10px;display:flex;gap:12px;cursor:pointer;border-left:6px solid {{ a.bar }}">
+<div style="width:44px;height:44px;border-radius:14px;background: {{ a.bg }};display:flex;align-items:center;justify-content:center;flex:0 0 auto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{ a.fg }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ a.d }}"/></svg></div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:8px"><div style="font-size:16px;font-weight:800;line-height:1.2">{{ a.title }}</div><div style="width:10px;height:10px;border-radius:50%;background: {{ a.dot }};flex:0 0 auto;margin-top:5px"></div></div>
+<div style="font-size:14px;font-weight:700;color:#5B5280;margin-top:2px;line-height:1.35">{{ a.text }}</div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13px;font-weight:800"><span style="color:#7A7399">{{ a.when }}</span><span style="color:#4A388E">{{ a.go }} ›</span></div>
+</div>
+</div>
+</sc-for>
+
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border-radius:24px;padding:36px 20px;margin-top:14px;text-align:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#DDF0C2;margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7.5"/></svg></div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;margin-top:12px">Todo en orden</div>
+<div style="font-size:15px;font-weight:700;color:#5B5280;margin-top:4px">No tienes alertas pendientes.</div>
+</div>
+</sc-if>
+
+<div style="background:#E8E4F6;border-radius:18px;padding:12px 14px;margin-top:16px;font-size:14px;font-weight:700;color:#3A2D70;line-height:1.4">Próximamente: avisos directo al celular, aunque la web esté cerrada.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const role = st.role || 'admin';
+    const filter = st.filter || 'all';
+    const read = st.read || {};
+    const T = {
+      stock: { bg: '#FDE0DD', fg: '#8C1D18', bar: '#E0452B', d: 'M12 3 2 21h20L12 3ZM12 10v5M12 18h.01' },
+      venc: { bg: '#FFF1D6', fg: '#7A4A00', bar: '#E09A2B', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2' },
+      envio: { bg: '#E8E4F6', fg: '#4A388E', bar: '#4A388E', d: 'M3 7h11v9H3zM14 10h4l3 3v3h-7' },
+      pedido: { bg: '#D6F0E8', fg: '#1F6B55', bar: '#2F9E7E', d: 'M12 5v14M5 12h14' },
+      conteo: { bg: '#DCCBF2', fg: '#4B1F8A', bar: '#6A2FB8', d: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3' },
+      deuda: { bg: '#FFF1A0', fg: '#7A5A00', bar: '#B8860B', d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2' }
+    };
+    const ALL = [
+      { id: 'a1', t: 'pedido', title: 'Pedido de Gacha por despachar', text: 'Maria Claudia pidió 27 helados: Maracuyá agua, Queso y Mora.', when: 'Hace 2 horas', go: 'Despachar', roles: ['admin', 'prod'] },
+      { id: 'a2', t: 'stock', title: 'Se acaban en Gacha', text: 'Maracuyá agua (1), Mango (2) y Queso con bocadillo (2).', when: 'Hace 3 horas', go: 'Pedir', roles: ['admin', 'venta'] },
+      { id: 'a3', t: 'stock', title: 'Stock bajo en Principal', text: 'Limón crema (2), Limón agua (0) y Queso con bocadillo (0).', when: 'Hoy', go: 'Producir', roles: ['admin', 'prod'] },
+      { id: 'a4', t: 'envio', title: 'Envío sin confirmar hace más de 1 día', text: '12 Maracuyá agua enviados a Gacha el 25 nov.', when: 'Ayer', go: 'Confirmar', roles: ['admin', 'venta'] },
+      { id: 'a5', t: 'venc', title: 'Lotes por vencer en 8 días', text: 'Feijoa y Queso con bocadillo. Véndelos primero.', when: 'Hoy', go: 'Ver lotes', roles: ['admin', 'prod'] },
+      { id: 'a6', t: 'conteo', title: 'Diferencias en el conteo del viernes', text: 'Gacha: Mango 1 menos. Se ajustó solo y quedó anotado.', when: 'Viernes', go: 'Ver detalle', roles: ['admin'] },
+      { id: 'a7', t: 'deuda', title: 'Deuda con más de 7 días', text: 'Doña Luz debe $6.000 desde hace 9 días.', when: 'Hoy', go: 'Ver deudas', roles: ['admin', 'venta'] }
+    ];
+    const mine = ALL.filter((a) => a.roles.indexOf(role) >= 0).map((a) => ({ ...a, unread: !read[a.id] }));
+    const unread = mine.filter((a) => a.unread).length;
+    const list = filter === 'new' ? mine.filter((a) => a.unread) : mine;
+    const on = (a, b) => (a === b ? '#4A388E' : '#FFFFFF');
+    const onf = (a, b) => (a === b ? '#FFFFFF' : '#4A388E');
+    const R = { admin: 'Admin', prod: 'Producción', venta: 'Venta', obs: 'Observador' };
+    return {
+      summary: unread === 0 ? 'Todo leído' : unread + (unread === 1 ? ' sin leer' : ' sin leer'),
+      roles: Object.keys(R).map((k) => ({ label: R[k], pick: () => this.setState({ role: k }), bg: k === role ? '#4A388E' : 'transparent', fg: k === role ? '#FFFFFF' : '#4A388E' })),
+      fAll: () => this.setState({ filter: 'all' }), fNew: () => this.setState({ filter: 'new' }),
+      allBg: on(filter, 'all'), allFg: onf(filter, 'all'), newBg: on(filter, 'new'), newFg: onf(filter, 'new'),
+      hasUnread: unread > 0, readAll: () => { const r = {}; ALL.forEach((a) => { r[a.id] = true; }); this.setState({ read: r }); },
+      items: list.map((a) => ({ ...T[a.t], title: a.title, text: a.text, when: a.when, go: a.go, dot: a.unread ? '#E0452B' : 'transparent',
+        open: () => this.setState({ read: { ...read, [a.id]: true } }) })),
+      empty: list.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Conteo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 130px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1">
+<div style="font-size:13px;font-weight:700;color:#5B5280">Viernes 27 de noviembre</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Conteo semanal</h1>
+</div>
+</div>
+
+<div style="background:#FFF1D6;color:#7A4A00;border-radius:20px;padding:12px 14px;margin-top:14px;font-size:13px;font-weight:800;line-height:1.35">Hoy es viernes de conteo. Cuenta lo que hay en el congelador y dinos cuál es el lote más viejo de cada sabor.</div>
+
+<div style="display:flex;gap:6px;background:#D8DCE8;border-radius:18px;padding:4px;margin-top:14px">
+<button onClick="{{ sedeG }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ gBg }};color: {{ gFg }}">Gacha</button>
+<button onClick="{{ sedeP }}" style="flex:1;height:44px;border:0;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;background: {{ pBg }};color: {{ pFg }}">Principal</button>
+</div>
+
+<div style="background:#4A388E;color:#FFFFFF;border-radius:24px;padding:14px 16px;margin-top:14px">
+<div style="display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{ doneCount }} de {{ totalCount }} sabores</div>
+<div style="font-size:13px;font-weight:700;color:#DAD4F0">{{ sedeName }}</div>
+</div>
+<div style="height:10px;border-radius:5px;background:rgba(255,255,255,0.2);margin-top:10px"><div style="height:10px;border-radius:5px;background:#FFFFFF;width: {{ pct }}%"></div></div>
+</div>
+
+<div style="margin-top:14px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border-radius:22px;padding:12px 14px;margin-bottom:10px;border:2px solid {{ r.ring }}">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:44px;height:44px;border-radius:14px;background: {{ r.bg }};display:flex;align-items:center;justify-content:center"><dc-import name="Glyph" kind="{{ r.kind }}" fruit="{{ r.fruit }}" leaf="{{ r.leaf }}" size="30" hint-size="30px,30px"></dc-import></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:14px;font-weight:800;line-height:1.15">{{ r.label }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">El sistema dice: {{ r.sys }}</div>
+</div>
+<div style="display:flex;align-items:center;gap:6px">
+<button aria-label="Menos" onClick="{{ r.minus }}" style="width:36px;height:36px;border-radius:50%;border:0;background:#E8E4F6;cursor:pointer;font-size:20px;font-weight:800;color:#4A388E">−</button>
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;min-width:30px;text-align:center;color: {{ r.numFg }}">{{ r.shown }}</span>
+<button aria-label="Más" onClick="{{ r.plus }}" style="width:36px;height:36px;border-radius:50%;border:0;background:#4A388E;cursor:pointer;font-size:20px;font-weight:800;color:#FFFFFF">+</button>
+</div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+<button onClick="{{ r.match }}" style="height:38px;padding:0 14px;border-radius:999px;border:0;font-size:13px;font-weight:800;cursor:pointer;background: {{ r.okBg }};color: {{ r.okFg }}">{{ r.okText }}</button>
+<button onClick="{{ r.pickLot }}" style="flex:1;height:38px;padding:0 12px;border-radius:999px;border:2px dashed #B8B2D0;background:#FFFFFF;font-size:13px;font-weight:800;cursor:pointer;color:#4A388E;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">{{ r.lotText }}</button>
+</div>
+<sc-if value="{{ r.hasDiff }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:8px;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;background: {{ r.diffBg }};color: {{ r.diffFg }}">{{ r.diffText }}</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -4px 20px rgba(43,33,82,0.1);padding:14px 16px 0;box-sizing:border-box">
+<button onClick="{{ review }}" style="width:100%;height:60px;border:0;border-radius:20px;background: {{ revBg }};color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">{{ revText }}</button>
+</div>
+
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:16px;right:16px;bottom:112px;background:#2B2152;color:#FFFFFF;border-radius:16px;padding:12px 16px;font-size:13px;font-weight:800;text-align:center">{{ msg }}</div>
+</sc-if>
+
+<sc-if value="{{ anySheet }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar" onClick="{{ closeAll }}" style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;border:0;background:rgba(43,33,82,0.5);cursor:pointer"></button>
+</sc-if>
+
+<sc-if value="{{ lotOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2)">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:21px">Lote más viejo de {{ lotFlavor }}</h2>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:4px">Mira la etiqueta de la bolsa más antigua que tengas. Esto alimenta la alerta de vencimiento.</div>
+<div style="max-height:330px;overflow-y:auto;margin-top:8px">
+<sc-for list="{{ lotOptions }}" as="o" hint-placeholder-count="3">
+<div role="button" onClick="{{ o.pick }}" style="display:flex;align-items:center;justify-content:space-between;padding:14px 12px;margin-top:6px;border-radius:16px;cursor:pointer;background: {{ o.bg }};color: {{ o.fg }}">
+<span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px">{{ o.code }}</span>
+<span style="font-size:13px;font-weight:700">{{ o.sub }}</span>
+</div>
+</sc-for>
+</div>
+<button onClick="{{ lotClear }}" style="width:100%;height:48px;border:2px solid #B8B2D0;border-radius:16px;background:#FFFFFF;color:#5B5280;font-size:14px;font-weight:800;cursor:pointer;margin-top:10px">No hay de este sabor / no sé</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ sumOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2)">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">Revisa el conteo de {{ sedeName }}</h2>
+<sc-if value="{{ noDiffs }}" hint-placeholder-val="{{ false }}">
+<div style="background:#DDF0C2;color:#2F5A12;border-radius:16px;padding:14px;margin-top:12px;font-size:14px;font-weight:800">Todo coincide con el sistema. No hay ajustes.</div>
+</sc-if>
+<sc-if value="{{ hasDiffs }}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:6px">Estas diferencias se aplican solas al stock y queda anotado quién contó y cuándo:</div>
+<div style="max-height:260px;overflow-y:auto;margin-top:6px">
+<sc-for list="{{ diffs }}" as="d" hint-placeholder-count="2">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #ECE9F5;font-size:14px;font-weight:700"><span>{{ d.label }} <span style="color:#5B5280;font-size:13px">({{ d.sys }} → {{ d.got }})</span></span><span style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;color: {{ d.fg }}">{{ d.text }}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ hasDiffs }}" hint-placeholder-val="{{ false }}"><div style="background:#FFF1D6;color:#7A4A00;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13px;font-weight:800">Al enviar, se le avisa al admin de las diferencias.</div></sc-if>
+<div style="display:flex;gap:10px;margin-top:16px">
+<button onClick="{{ closeAll }}" style="flex:1;height:56px;border:2px solid #4A388E;border-radius:20px;background:#FFFFFF;color:#4A388E;font-size:16px;font-weight:800;cursor:pointer">Volver</button>
+<button onClick="{{ send }}" style="flex:2;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">Enviar conteo</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ doneOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:28px 20px 28px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);text-align:center">
+<div style="width:72px;height:72px;border-radius:50%;background:#DDF0C2;margin:0 auto;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2E7D1E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500 10 17.500 19 7.500"/></svg></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">¡Conteo guardado!</h2>
+<div style="font-size:14px;font-weight:700;color:#5B5280;margin-top:6px">{{ doneText }}</div>
+<button onClick="{{ closeAll }}" style="display:block;width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:20px">Listo</button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const RAW = "L261127-AMC-1|2026-11-27|6\nL261127-CMO-1|2026-11-27|13\nL261127-CGU-1|2026-11-27|14\nL261126-CMO-1|2026-11-26|13\nL261126-CGU-1|2026-11-26|14\nL261126-AMC-1|2026-11-26|12\nL261125-AMC-2|2026-11-25|2\nL261125-AMC-1|2026-11-25|6\nL261124-CFE-1|2026-11-24|27\nL261124-AMN-1|2026-11-24|12\nL261119-CGU-1|2026-11-19|12\nL261119-CQB-1|2026-11-19|15\nL261118-CMA-1|2026-11-18|1\nL261118-CGU-1|2026-11-18|11\nL261118-CQB-1|2026-11-18|15\nL261117-CMA-1|2026-11-17|12\nL261117-CQB-1|2026-11-17|15\nL261116-ALI-1|2026-11-16|6\nL261115-ALI-2|2026-11-15|6\nL261115-CGU-2|2026-11-15|15\nL261115-ALI-1|2026-11-15|6\nL261115-AMO-1|2026-11-15|5\nL261115-CGU-1|2026-11-15|12\nL261113-AMO-1|2026-11-13|6\nL261113-CFE-1|2026-11-13|27\nL261112-CMA-1|2026-11-12|27\nL261112-CMO-1|2026-11-12|2\nL261112-CQB-1|2026-11-12|13\nL261107-AMN-1|2026-11-07|2\nL261107-CMO-1|2026-11-07|12\nL261107-CQB-1|2026-11-07|15\nL261106-AMN-1|2026-11-06|6\nL261106-CMO-1|2026-11-06|12\nL261106-CQB-1|2026-11-06|15\nL261105-AMN-1|2026-11-05|6\nL261026-CMA-1|2026-10-26|9\nL261026-CGU-1|2026-10-26|12\nL261024-CQB-1|2026-10-24|15\nL261024-CGU-1|2026-10-24|12\nL261023-AMC-2|2026-10-23|1\nL261023-CMA-3|2026-10-23|8\nL261023-CGU-1|2026-10-23|4\nL261023-CQB-2|2026-10-23|10\nL261023-AMC-1|2026-10-23|6\nL261023-CMA-2|2026-10-23|7\nL261023-CMA-1|2026-10-23|1\nL261023-CQB-1|2026-10-23|2\nL261021-AMC-1|2026-10-21|6\nL261020-ANA-3|2026-10-20|2\nL261020-ANA-2|2026-10-20|6\nL261020-ANA-1|2026-10-20|6\nL261019-ANA-2|2026-10-19|6\nL261019-ANA-1|2026-10-19|6\nL261018-ANA-1|2026-10-18|6\nL261018-CGU-1|2026-10-18|20\nL261017-ALI-1|2026-10-17|1\nL261017-AMN-2|2026-10-17|2\nL261017-AMN-1|2026-10-17|6\nL261017-CQB-1|2026-10-17|16\nL261014-ALI-1|2026-10-14|12\nL261014-CQB-1|2026-10-14|26\nL261013-AMC-1|2026-10-13|6\nL261013-CMO-2|2026-10-13|12\nL261013-CMO-1|2026-10-13|12\nL261012-AMC-2|2026-10-12|6\nL261012-CGU-2|2026-10-12|13\nL261012-CMA-2|2026-10-12|10\nL261012-CGU-1|2026-10-12|15\nL261012-AMC-1|2026-10-12|6\nL261012-CMA-1|2026-10-12|11\nL261011-ANA-2|2026-10-11|3\nL261011-AMO-1|2026-10-11|3\nL261011-ANA-1|2026-10-11|14\nL261011-AMN-1|2026-10-11|8\nL261004-CMA-1|2026-10-04|5\nL261003-CQB-1|2026-10-03|14\nL261003-CLI-1|2026-10-03|4\nL261003-AMO-1|2026-10-03|6";
+    const F = [
+      { id: 'feijoa', code: 'CFE', name: 'Feijoa', tipo: 'Crema', bg: '#DDF0C2', fruit: '#8DC63F', leaf: '#4A7A1E', kind: 'oval', p: 30, g: 21 },
+      { id: 'guanabana', code: 'CGU', name: 'Guanábana', tipo: 'Crema', bg: '#FBFAF2', fruit: '#CFD3BC', leaf: '#7C8A6C', kind: 'oval', p: 30, g: 45 },
+      { id: 'limon', code: 'CLI', name: 'Limón', tipo: 'Crema', both: true, bg: '#BFD9A8', fruit: '#2F7D32', leaf: '#1F5A22', kind: 'lemon', p: 2, g: 24 },
+      { id: 'limon-agua', code: 'ALI', name: 'Limón', tipo: 'Agua', both: true, bg: '#BFD9A8', fruit: '#2F7D32', leaf: '#1F5A22', kind: 'lemon', p: 0, g: 22 },
+      { id: 'mango', code: 'AMN', name: 'Mango', tipo: 'Agua', bg: '#FFD3C2', fruit: '#F26B4E', leaf: '#4F7F2C', kind: 'mango', p: 16, g: 23 },
+      { id: 'maracuya', code: 'CMA', name: 'Maracuyá', tipo: 'Crema', both: true, bg: '#FFF1A0', fruit: '#F0BE12', leaf: '#6F8A24', kind: 'round', p: 10, g: 39 },
+      { id: 'maracuya-agua', code: 'AMC', name: 'Maracuyá', tipo: 'Agua', both: true, bg: '#FFF1A0', fruit: '#F0BE12', leaf: '#6F8A24', kind: 'round', p: 12, g: 13 },
+      { id: 'mora', code: 'CMO', name: 'Mora', tipo: 'Crema', both: true, bg: '#DCCBF2', fruit: '#6A2FB8', leaf: '#4F7F2C', kind: 'cluster', p: 13, g: 48 },
+      { id: 'mora-agua', code: 'AMO', name: 'Mora', tipo: 'Agua', both: true, bg: '#DCCBF2', fruit: '#6A2FB8', leaf: '#4F7F2C', kind: 'cluster', p: 8, g: 18 },
+      { id: 'naranja', code: 'ANA', name: 'Naranja', tipo: 'Agua', bg: '#FFD9B0', fruit: '#F58220', leaf: '#4F7F2C', kind: 'round', p: 7, g: 34 },
+      { id: 'queso', code: 'CQB', name: 'Queso con bocadillo', tipo: 'Crema', bg: '#E8BFC9', fruit: '#F3C649', leaf: '#8B1E3F', kind: 'wedge', p: 0, g: 79 }
+    ].map((f) => ({ ...f, label: f.both ? f.name + ' ' + f.tipo.toLowerCase() : f.name }));
+    const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const fmt = (iso) => { const p = iso.split('-'); return parseInt(p[2], 10) + ' ' + MES[parseInt(p[1], 10) - 1]; };
+    const lots = RAW.split('\n').map((l) => { const a = l.split('|'); return { code: a[0], fab: a[1], key: a[0].split('-')[1] }; });
+    const sede = st.sede || 'g';
+    const sedeName = sede === 'g' ? 'Gacha' : 'Principal';
+    const counted = st.counted || {};
+    const lotSel = st.lotSel || {};
+    const toast = (t) => { this.setState({ msg: t }); setTimeout(() => this.setState({ msg: '' }), 1800); };
+    const k = (f) => sede + '|' + f.id;
+    const rows = F.map((f) => {
+      const sys = sede === 'g' ? f.g : f.p;
+      const c = counted[k(f)];
+      const done = c !== undefined;
+      const cur = done ? c : sys;
+      const diff = done ? c - sys : 0;
+      const lotCode = lotSel[k(f)];
+      return {
+        ...f, sys, shown: cur,
+        numFg: done ? '#2B2152' : '#9C97B5',
+        ring: done ? (diff === 0 ? '#BFE3A6' : '#F1C779') : 'transparent',
+        okBg: done && diff === 0 ? '#2E7D1E' : '#E8E4F6', okFg: done && diff === 0 ? '#FFFFFF' : '#4A388E',
+        okText: done && diff === 0 ? '✓ Coincide' : 'Coincide',
+        hasDiff: done && diff !== 0,
+        diffText: diff < 0 ? 'Faltan ' + Math.abs(diff) + ' respecto al sistema' : 'Sobran ' + diff + ' respecto al sistema',
+        diffBg: diff < 0 ? '#FDE0DD' : '#FFF1D6', diffFg: diff < 0 ? '#8C1D18' : '#7A4A00',
+        lotText: lotCode === undefined ? 'Lote más viejo: elegir' : lotCode === null ? 'Lote más viejo: no sé' : 'Lote más viejo: ' + lotCode,
+        match: () => this.setState({ counted: { ...counted, [k(f)]: sys } }),
+        minus: () => this.setState({ counted: { ...counted, [k(f)]: Math.max(0, cur - 1) } }),
+        plus: () => this.setState({ counted: { ...counted, [k(f)]: cur + 1 } }),
+        pickLot: () => this.setState({ lotFor: f.id })
+      };
+    });
+    const doneRows = rows.filter((r) => counted[k(r)] !== undefined);
+    const diffs = doneRows.filter((r) => r.shown !== r.sys).map((r) => ({
+      label: r.label, sys: r.sys, got: r.shown,
+      text: (r.shown - r.sys > 0 ? '+' : '') + (r.shown - r.sys),
+      fg: r.shown - r.sys < 0 ? '#B3261E' : '#2E7D1E'
+    }));
+    const lf = st.lotFor ? F.find((f) => f.id === st.lotFor) : null;
+    const lotOptions = lf ? lots.filter((l) => l.key === lf.code).slice(0, 12).map((l) => {
+      const sel = lotSel[k(lf)] === l.code;
+      return { code: l.code, sub: 'hecho ' + fmt(l.fab), bg: sel ? '#4A388E' : '#E8E4F6', fg: sel ? '#FFFFFF' : '#2B2152',
+        pick: () => this.setState({ lotSel: { ...lotSel, [k(lf)]: l.code }, lotFor: null }) };
+    }) : [];
+    const total = F.length;
+    const allDone = doneRows.length === total;
+    const on = (v) => sede === v;
+    return {
+      sedeG: () => this.setState({ sede: 'g' }), sedeP: () => this.setState({ sede: 'p' }),
+      gBg: on('g') ? '#4A388E' : 'transparent', gFg: on('g') ? '#FFFFFF' : '#4A388E',
+      pBg: on('p') ? '#4A388E' : 'transparent', pFg: on('p') ? '#FFFFFF' : '#4A388E',
+      sedeName, rows,
+      doneCount: doneRows.length, totalCount: total, pct: Math.round((doneRows.length / total) * 100),
+      revBg: doneRows.length > 0 ? '#4A388E' : '#B8B2D0',
+      revText: allDone ? 'Revisar y enviar el conteo' : 'Revisar conteo (' + doneRows.length + ' de ' + total + ')',
+      review: () => {
+        if (doneRows.length === 0) { toast('Cuenta al menos un sabor'); return; }
+        if (!allDone) { toast('Faltan ' + (total - doneRows.length) + ' sabores por contar'); return; }
+        this.setState({ sum: true });
+      },
+      hasMsg: !!st.msg, msg: st.msg || '',
+      lotOpen: !!lf, lotFlavor: lf ? lf.label : '', lotOptions,
+      lotClear: () => this.setState({ lotSel: { ...lotSel, [k(lf)]: null }, lotFor: null }),
+      sumOpen: !!st.sum, diffs, hasDiffs: diffs.length > 0, noDiffs: diffs.length === 0,
+      send: () => this.setState({ sum: false, done: { n: diffs.length } }),
+      doneOpen: !!st.done,
+      doneText: st.done ? (st.done.n === 0 ? 'Todo coincidió. No hubo ajustes.' : st.done.n + (st.done.n === 1 ? ' ajuste aplicado' : ' ajustes aplicados') + ' en ' + sedeName + ' y se avisó al admin.') : '',
+      anySheet: !!lf || !!st.sum || !!st.done,
+      closeAll: () => this.setState({ lotFor: null, sum: false, done: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

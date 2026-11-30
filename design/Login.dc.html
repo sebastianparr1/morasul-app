@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Iniciar sesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:56px 24px 32px;box-sizing:border-box">
+<div style="text-align:center">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:96px;height:96px;border-radius:28px">
+<h1 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px;line-height:1.1">Morasul Cream</h1>
+<div style="font-size:15px;font-weight:700;color:#5B5280;margin-top:4px">Gestión de helados</div>
+</div>
+<div style="background:#FFFFFF;border-radius:28px;padding:20px;margin-top:32px">
+<div style="font-size:14px;font-weight:800;color:#4A388E">Usuario</div>
+<input type="text" value="{{ user }}" onInput="{{ setUser }}" placeholder="Tu usuario" autocapitalize="none" style="width:100%;box-sizing:border-box;height:52px;border-radius:16px;border:2px solid #CDC6E4;padding:0 14px;font-size:17px;font-weight:700;color:#2B2152;margin-top:6px;background:#FFFFFF">
+<div style="font-size:14px;font-weight:800;color:#4A388E;margin-top:16px">Contraseña</div>
+<div style="position:relative">
+<input type="{{ pwType }}" value="{{ pass }}" onInput="{{ setPass }}" placeholder="Tu contraseña" style="width:100%;box-sizing:border-box;height:52px;border-radius:16px;border:2px solid {{ pwBorder }};padding:0 70px 0 14px;font-size:17px;font-weight:700;color:#2B2152;margin-top:6px;background:#FFFFFF">
+<div role="button" onClick="{{ togglePw }}" style="position:absolute;right:6px;top:12px;height:44px;padding:0 12px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#4A388E;cursor:pointer">{{ pwLabel }}</div>
+</div>
+<sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FDE4E4;color:#8A1C1C;border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px;font-weight:800">Usuario o contraseña incorrectos. Revisa e intenta de nuevo.</div>
+</sc-if>
+<button onClick="{{ enter }}" style="width:100%;height:56px;border:0;border-radius:18px;background:{{ btnBg }};color:#FFFFFF;font-size:17px;font-weight:800;margin-top:20px;cursor:pointer">{{ btnLabel }}</button>
+</div>
+<div style="background:#E8E4F6;border-radius:20px;padding:14px 16px;margin-top:16px;font-size:14px;font-weight:700;color:#3A2D70;line-height:1.45">
+<b>Solo la primera vez.</b> Tu sesión queda guardada en este celular y no tendrás que volver a entrar.
+</div>
+<div style="background:#FFFFFF;border-radius:20px;padding:14px 16px;margin-top:12px;font-size:14px;font-weight:700;color:#5B5280;line-height:1.45">
+<b style="color:#2B2152">En iPhone:</b> primero agrega la web a tu pantalla de inicio, ábrela desde ahí y entra con tu usuario. Así la sesión no se pierde.
+</div>
+<div style="text-align:center;font-size:14px;font-weight:700;color:#5B5280;margin-top:20px">¿Olvidaste tu contraseña? Pídesela a Sebastián.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const user = st.user || '', pass = st.pass || '';
+    const status = st.status || 'idle';
+    const ready = user.length > 0 && pass.length > 0;
+    return {
+      user, pass,
+      setUser: (e) => this.setState({ user: e.target.value, status: 'idle' }),
+      setPass: (e) => this.setState({ pass: e.target.value, status: 'idle' }),
+      pwType: st.show ? 'text' : 'password', pwLabel: st.show ? 'Ocultar' : 'Ver',
+      togglePw: () => this.setState({ show: !st.show }),
+      hasError: status === 'error', pwBorder: status === 'error' ? '#C93A3A' : '#CDC6E4',
+      btnBg: ready ? '#4A388E' : '#A9A1CC',
+      btnLabel: status === 'loading' ? 'Entrando…' : 'Entrar',
+      enter: () => { if (!ready) return; this.setState({ status: 'loading' }); setTimeout(() => this.setState({ status: pass === 'error' ? 'error' : 'ok' }), 900); }
+    };
+  }
+}
+</script>
+</body>
+</html>

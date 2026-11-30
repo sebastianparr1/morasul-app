@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Usuarios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#E8ECF2;font-family:'Nunito',sans-serif;color:#2B2152">
+
+<div style="position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:20px 16px 130px;box-sizing:border-box">
+
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/_blob/afddee0bcc6bb2d3a2feb8f5f5cb769f" alt="Morasul Cream" style="width:48px;height:48px;border-radius:14px">
+<div style="flex:1">
+<div style="font-size:13px;font-weight:700;color:#5B5280">Quién entra y qué ve</div>
+<h1 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px;line-height:1.1">Usuarios</h1>
+</div>
+<div style="background:#4A388E;color:#FFFFFF;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800">Solo admin</div>
+</div>
+
+<div style="background:#CDC6E4;border-radius:20px;padding:12px 14px;margin-top:14px;font-size:13px;font-weight:800;color:#3B3066;line-height:1.4">Cada rol trae sus pestañas. Puedes encender o apagar pestañas sueltas para una persona.</div>
+
+<sc-for list="{{ users }}" as="u" hint-placeholder-count="3">
+<div role="button" onClick="{{ u.open }}" style="background:#FFFFFF;border-radius:22px;padding:14px;margin-top:10px;display:flex;align-items:center;gap:12px;cursor:pointer;opacity: {{ u.op }}">
+<div style="width:48px;height:48px;border-radius:16px;background: {{ u.bg }};color: {{ u.fg }};display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">{{ u.initial }}</div>
+<div style="flex:1;min-width:0">
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;line-height:1.15">{{ u.name }}</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ u.username }} · {{ u.sede }}</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+<span style="border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;background: {{ u.bg }};color: {{ u.fg }}">{{ u.roleLabel }}</span>
+<sc-if value="{{ u.custom }}" hint-placeholder-val="{{ false }}"><span style="border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;background:#FFF1D6;color:#7A4A00">Personalizado</span></sc-if>
+<sc-if value="{{ u.hasNote }}" hint-placeholder-val="{{ false }}"><span style="border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;background:#FDE0DD;color:#8C1D18">{{ u.note }}</span></sc-if>
+</div>
+</div>
+<div style="font-family:'Fredoka',sans-serif;font-weight:600;font-size:13px;color:#5B5280;text-align:right">{{ u.tabCount }}<div style="font-size:13px;font-weight:700">pestañas</div></div>
+</div>
+</sc-for>
+
+</div>
+
+<div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FFFFFF;border-radius:28px 28px 0 0;box-shadow:0 -4px 20px rgba(43,33,82,0.1);padding:14px 16px 0;box-sizing:border-box">
+<button onClick="{{ openNew }}" style="width:100%;height:60px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer">Nuevo usuario</button>
+</div>
+
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:16px;right:16px;bottom:112px;background:#2B2152;color:#FFFFFF;border-radius:16px;padding:12px 16px;font-size:13px;font-weight:800;text-align:center">{{ msg }}</div>
+</sc-if>
+
+<sc-if value="{{ anySheet }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Cerrar" onClick="{{ closeAll }}" style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;border:0;background:rgba(43,33,82,0.5);cursor:pointer"></button>
+</sc-if>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2);max-height:780px;overflow-y:auto">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+<div style="width:52px;height:52px;border-radius:16px;background: {{ sel.bg }};color: {{ sel.fg }};display:flex;align-items:center;justify-content:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px">{{ sel.initial }}</div>
+<div style="flex:1">
+<h2 style="margin:0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:21px;line-height:1.1">{{ sel.name }}</h2>
+<div style="font-size:13px;font-weight:700;color:#5B5280">{{ sel.username }} · {{ sel.sede }}</div>
+</div>
+<button aria-label="Cerrar" onClick="{{ closeAll }}" style="width:44px;height:44px;border-radius:50%;border:0;background:#E8ECF2;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B2152" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<sc-if value="{{ sel.hasNote }}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFF1D6;color:#7A4A00;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:800;line-height:1.4">{{ sel.noteLong }}</div>
+</sc-if>
+
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:14px">Rol</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="4">
+<div role="button" onClick="{{ r.pick }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ r.bg }};color: {{ r.fg }}">{{ r.label }}</div>
+</sc-for>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:6px">{{ roleHelp }}</div>
+
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:14px">Pestañas que ve</div>
+<div style="background:#E8ECF2;border-radius:20px;padding:4px 14px;margin-top:8px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+<div role="button" onClick="{{ t.toggle }}" style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid #D8DCE8;cursor:pointer;opacity: {{ t.op }}">
+<div><div style="font-size:14px;font-weight:800">{{ t.label }}</div><div style="font-size:13px;font-weight:700;color:#5B5280">{{ t.sub }}</div></div>
+<div style="width:50px;height:30px;border-radius:15px;background: {{ t.trackBg }};position:relative"><div style="position:absolute;top:3px;left: {{ t.knobLeft }}px;width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.25)"></div></div>
+</div>
+</sc-for>
+</div>
+
+<sc-if value="{{ sel.canDelete }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ deleteUser }}" style="width:100%;height:50px;border:2px solid #B3261E;border-radius:16px;background:#FFFFFF;color:#B3261E;font-size:14px;font-weight:800;cursor:pointer;margin-top:14px">Borrar este usuario</button>
+</sc-if>
+<button onClick="{{ closeAll }}" style="width:100%;height:56px;border:0;border-radius:20px;background:#4A388E;color:#FFFFFF;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px">Listo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ newOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:32px 32px 0 0;padding:12px 20px 24px;box-shadow:0 -8px 30px rgba(43,33,82,0.2)">
+<div style="width:44px;height:5px;border-radius:3px;background:#D4D0E4;margin:0 auto"></div>
+<h2 style="margin:14px 0 0;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px">Nuevo usuario</h2>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Nombre</div>
+<input type="text" placeholder="Ej: John" value="{{ nName }}" onInput="{{ setName }}" style="width:100%;box-sizing:border-box;height:50px;border-radius:14px;border:2px solid #CDC6E4;background:#FFFFFF;padding:0 14px;font-size:16px;font-weight:700;color:#2B2152;margin-top:6px;outline:none">
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Rol</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+<sc-for list="{{ nRoles }}" as="r" hint-placeholder-count="4">
+<div role="button" onClick="{{ r.pick }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ r.bg }};color: {{ r.fg }}">{{ r.label }}</div>
+</sc-for>
+</div>
+<div style="font-size:13px;font-weight:800;color:#5B5280;margin-top:12px">Sede</div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<div role="button" onClick="{{ nSedeP }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ nsPBg }};color: {{ nsPFg }}">Principal</div>
+<div role="button" onClick="{{ nSedeG }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ nsGBg }};color: {{ nsGFg }}">Gacha</div>
+<div role="button" onClick="{{ nSedeB }}" style="height:40px;padding:0 16px;border-radius:999px;display:flex;align-items:center;font-size:14px;font-weight:800;cursor:pointer;background: {{ nsBBg }};color: {{ nsBFg }}">Ambas</div>
+</div>
+<div style="font-size:13px;font-weight:700;color:#5B5280;margin-top:10px">El usuario se arma solo (nombre.apellido) y la clave temporal se la das tú en persona.</div>
+<div style="display:flex;gap:10px;margin-top:14px">
+<button onClick="{{ closeAll }}" style="flex:1;height:54px;border:2px solid #4A388E;border-radius:18px;background:#FFFFFF;color:#4A388E;font-size:15px;font-weight:800;cursor:pointer">Cancelar</button>
+<button onClick="{{ createUser }}" style="flex:2;height:54px;border:0;border-radius:18px;background: {{ createBg }};color:#FFFFFF;font-size:16px;font-weight:800;cursor:pointer">Crear usuario</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const TABS = [
+      { k: 'panel', label: 'Panel', sub: 'Stock, ventas del día y alertas' },
+      { k: 'ventas', label: 'Ventas', sub: 'Registrar ventas y cobrar' },
+      { k: 'produccion', label: 'Producción', sub: 'Registrar producción y ver lotes' },
+      { k: 'envios', label: 'Envíos', sub: 'Mandar y confirmar recepciones' },
+      { k: 'gastos', label: 'Gastos', sub: 'Registrar y ver gastos' },
+      { k: 'conteo', label: 'Conteo', sub: 'Conteo semanal del viernes' },
+      { k: 'historial', label: 'Historial', sub: 'Movimientos y correcciones' },
+      { k: 'metricas', label: 'Métricas', sub: 'Ventas, sabores y pagos' }
+    ];
+    const ROLES = {
+      admin: { label: 'Admin', bg: '#4A388E', fg: '#FFFFFF', tabs: ['panel', 'ventas', 'produccion', 'envios', 'gastos', 'conteo', 'historial', 'metricas'], help: 'Ve todo, corrige y administra usuarios.' },
+      prod: { label: 'Producción', bg: '#DDF0C2', fg: '#2F5A12', tabs: ['panel', 'ventas', 'produccion', 'envios', 'gastos', 'conteo'], help: 'Vende y registra producción, envíos, gastos y conteo.' },
+      venta: { label: 'Ventas', bg: '#FFE3B8', fg: '#7A4A00', tabs: ['ventas', 'envios', 'gastos', 'conteo'], help: 'Abre en Ventas. Confirma lo que llega a su sede.' },
+      obs: { label: 'Observador', bg: '#D6E4F7', fg: '#1F4A80', tabs: ['panel'], help: 'Solo mira el stock por sabor. No puede registrar nada.' }
+    };
+    const base = [
+      { id: 'u1', name: 'Sebastián', username: 'sebastian.parra', role: 'admin', sede: 'Ambas sedes' },
+      { id: 'u2', name: 'Francy', username: 'francy.alvarado', role: 'prod', sede: 'Principal', ov: {} },
+      { id: 'u3', name: 'Maria Claudia', username: 'maria.claudia', role: 'venta', sede: 'Gacha', ov: { produccion: true } },
+      { id: 'u4', name: 'Gloria', username: 'gloria.alvarado', role: 'venta', sede: 'Gacha', note: 'Aún sin ventas', noteLong: 'Gloria todavía no ha registrado ninguna venta en la app.' },
+      { id: 'u5', name: 'Julián', username: 'stock', role: 'obs', sede: 'Ambas sedes', note: 'Hoy figura como Producción', noteLong: 'Hoy este usuario (Vista stock) está como Producción con las pestañas apagadas a mano. Con el rol Observador queda igual de seguro y más claro.' },
+      { id: 'u6', name: 'Prueba', username: 'prueba', role: 'venta', sede: 'Gacha', note: 'Para borrar', noteLong: 'Usuario de pruebas. Decidimos borrarlo.', canDelete: true }
+    ];
+    const added = st.added || [];
+    const removed = st.removed || {};
+    const roleOv = st.roleOv || {};
+    const tabOv = st.tabOv || {};
+    const all = [...base, ...added].filter((u) => !removed[u.id]);
+    const roleOf = (u) => roleOv[u.id] || u.role;
+    const tabsOf = (u) => {
+      const set = {}; ROLES[roleOf(u)].tabs.forEach((k) => { set[k] = true; });
+      const o = Object.assign({}, (roleOv[u.id] ? {} : (u.ov || {})), tabOv[u.id] || {});
+      Object.keys(o).forEach((k) => { if (o[k]) set[k] = true; else delete set[k]; });
+      return set;
+    };
+    const isCustom = (u) => {
+      const cur = Object.keys(tabsOf(u)).sort().join(',');
+      return cur !== ROLES[roleOf(u)].tabs.slice().sort().join(',');
+    };
+    const view = (u) => {
+      const r = ROLES[roleOf(u)];
+      return {
+        ...u, initial: u.name.charAt(0), bg: r.bg, fg: r.fg, roleLabel: r.label,
+        custom: isCustom(u), hasNote: !!u.note, tabCount: Object.keys(tabsOf(u)).length,
+        op: u.canDelete ? 0.65 : 1,
+        open: () => this.setState({ sel: u.id })
+      };
+    };
+    const sel = st.sel ? all.find((u) => u.id === st.sel) : null;
+    const toast = (t) => { this.setState({ msg: t }); setTimeout(() => this.setState({ msg: '' }), 1800); };
+    const selTabs = sel ? tabsOf(sel) : {};
+    const nRole = st.nRole || 'venta';
+    const nSede = st.nSede || 'Gacha';
+    const nName = st.nName || '';
+    const rk = ['admin', 'prod', 'venta', 'obs'];
+    const canCreate = nName.trim().length > 1;
+    const sb = (a, b) => (a === b ? '#4A388E' : '#E8E4F6');
+    const sf = (a, b) => (a === b ? '#FFFFFF' : '#4A388E');
+    return {
+      users: all.map(view),
+      hasSel: !!sel, sel: sel ? view(sel) : {},
+      roles: rk.map((k) => ({ label: ROLES[k].label, bg: sel && roleOf(sel) === k ? ROLES[k].bg : '#E8E4F6', fg: sel && roleOf(sel) === k ? ROLES[k].fg : '#4A388E', pick: () => { this.setState({ roleOv: { ...roleOv, [sel.id]: k }, tabOv: { ...tabOv, [sel.id]: {} } }); } })),
+      roleHelp: sel ? ROLES[roleOf(sel)].help : '',
+      tabs: TABS.map((t) => {
+        const on = !!selTabs[t.k];
+        const locked = sel && roleOf(sel) === 'obs' && t.k !== 'panel';
+        return {
+          label: t.label, sub: t.sub, op: locked ? 0.4 : 1,
+          trackBg: on ? '#4A388E' : '#B8B2D0', knobLeft: on ? 23 : 3,
+          toggle: () => {
+            if (locked) { toast('El Observador solo ve el Panel'); return; }
+            if (sel.role === 'admin' && roleOf(sel) === 'admin' && t.k === 'panel' && on) { toast('El admin siempre ve el Panel'); return; }
+            this.setState({ tabOv: { ...tabOv, [sel.id]: { ...(tabOv[sel.id] || {}), [t.k]: !on } } });
+          }
+        };
+      }),
+      deleteUser: () => { this.setState({ removed: { ...removed, [sel.id]: true }, sel: null }); toast('Usuario borrado'); },
+      openNew: () => this.setState({ newOpen: true, nName: '' }),
+      newOpen: !!st.newOpen,
+      nName,
+      setName: (e) => this.setState({ nName: e && e.target ? e.target.value : '' }),
+      nRoles: rk.map((k) => ({ label: ROLES[k].label, bg: nRole === k ? ROLES[k].bg : '#E8E4F6', fg: nRole === k ? ROLES[k].fg : '#4A388E', pick: () => this.setState({ nRole: k }) })),
+      nSedeP: () => this.setState({ nSede: 'Principal' }), nSedeG: () => this.setState({ nSede: 'Gacha' }), nSedeB: () => this.setState({ nSede: 'Ambas sedes' }),
+      nsPBg: sb(nSede, 'Principal'), nsPFg: sf(nSede, 'Principal'), nsGBg: sb(nSede, 'Gacha'), nsGFg: sf(nSede, 'Gacha'), nsBBg: sb(nSede, 'Ambas sedes'), nsBFg: sf(nSede, 'Ambas sedes'),
+      createBg: canCreate ? '#4A388E' : '#B8B2D0',
+      createUser: () => {
+        if (!canCreate) { toast('Escribe el nombre'); return; }
+        const nm = nName.trim();
+        this.setState({ added: [...added, { id: 'n' + Date.now(), name: nm, username: nm.toLowerCase().replace(/\s+/g, '.'), role: nRole, sede: nSede }], newOpen: false });
+        toast('Usuario creado: ' + nm);
+      },
+      hasMsg: !!st.msg, msg: st.msg || '',
+      anySheet: !!sel || !!st.newOpen,
+      closeAll: () => this.setState({ sel: null, newOpen: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
