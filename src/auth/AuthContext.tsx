@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { queryClient } from '../lib/queryClient'
 import { seccionesPermitidas, type Rol, type Seccion } from '../lib/permisos'
 
 export interface Perfil {
@@ -82,6 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function salir() {
     localStorage.removeItem('morasul-perfil')
+    // Lo guardado en el celular era de esta persona: la siguiente no debe verlo
+    queryClient.clear()
+    localStorage.removeItem('morasul-cache')
     await supabase.auth.signOut()
   }
 

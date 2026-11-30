@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext'
 import { NAV_BASE, MAS, type Seccion } from '../lib/permisos'
 import { Icono, NOMBRE_NAV } from './Icono'
 import BannerSync from './BannerSync'
+import BotonSalir from './BotonSalir'
 
 const RUTA = (s: string) => (s === 'panel' ? '/' : `/${s}`)
 
@@ -41,6 +42,7 @@ export default function Layout() {
           {perfil.nombre}
           <div className="text-[13px] font-bold text-ink2">{perfil.rol === 'admin' ? 'Administrador' : ''}</div>
         </div>
+        <div className="mt-3"><BotonSalir className="h-11 w-full rounded-[14px] border-2 border-lila bg-transparent text-sm font-extrabold text-brand" /></div>
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col">

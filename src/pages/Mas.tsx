@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import CambiarMiClave from '../components/CambiarMiClave'
+import BotonSalir from '../components/BotonSalir'
 import { useAuth } from '../auth/AuthContext'
 import { MAS, ROL_TEXTO } from '../lib/permisos'
 import { CATALOGO, Icono } from '../components/Icono'
 import Campana from '../components/Campana'
 
 export default function Mas() {
-  const { perfil, salir } = useAuth()
+  const { perfil } = useAuth()
   const [clave, setClave] = useState(false)
   if (!perfil) return null
   const items = MAS[perfil.rol].filter((s) => perfil.permitidas.has(s))
@@ -54,9 +55,7 @@ export default function Mas() {
       <button onClick={() => setClave(true)} className="mt-5 h-[52px] w-full rounded-[18px] bg-white text-base font-extrabold text-brand">Cambiar mi contraseña</button>
       {clave && <CambiarMiClave onClose={() => setClave(false)} />}
 
-      <button onClick={salir} className="mt-3 h-[52px] w-full rounded-[18px] border-2 border-lila bg-transparent text-base font-extrabold text-brand">
-        Cerrar sesión en este celular
-      </button>
+      <div className="mt-3"><BotonSalir /></div>
     </div>
   )
 }
