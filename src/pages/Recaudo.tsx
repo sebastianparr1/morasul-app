@@ -20,6 +20,19 @@ interface Calculo {
 interface Recaudo { id: string; sede: Sede; desde: string; hasta: string; esperado: number; recogido: number; diferencia: number; base: number; nota: string | null }
 
 const TOLERANCIA = 500 // ±$500 se muestra como "coincide" (docs/01)
+const MAX_BASE = 10_000_000
+
+/** Campo de dinero en pesos enteros con − / + (paso configurable) */
+function CampoDinero({ valor, onChange, paso, ancho = 'w-[170px]' }: { valor: number; onChange: (n: number) => void; paso: number; ancho?: string }) {
+  return (
+    <div className="flex items-center justify-center gap-3">
+      <button type="button" aria-label="Menos" onClick={() => onChange(Math.max(0, valor - paso))} className="h-14 w-14 flex-none rounded-[18px] bg-brand-soft text-[28px] font-extrabold text-brand">−</button>
+      <input inputMode="numeric" value={money(valor)} onChange={(e) => onChange(Math.min(MAX_BASE, parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))} onFocus={(e) => e.target.select()}
+        className={`box-border h-14 ${ancho} rounded-2xl border-2 border-lila bg-white text-center font-display text-[28px] font-semibold outline-none`} />
+      <button type="button" aria-label="Más" onClick={() => onChange(Math.min(MAX_BASE, valor + paso))} className="h-14 w-14 flex-none rounded-[18px] bg-brand text-[28px] font-extrabold text-white">+</button>
+    </div>
+  )
+}
 const nombreSede = (s: Sede) => (s === 'gacha' ? 'Gacha' : 'Principal')
 const moneyN = (n: number) => (n < 0 ? '−' : '') + money(Math.abs(n))
 const cuando = (iso: string) => { const ms = new Date(iso).getTime(); return `${fechaCorta(fechaBogota(ms))}, ${horaBogota(ms)}` }
@@ -38,6 +51,11 @@ export default function Recaudo() {
   const [sede, setSede] = useState<Sede>('gacha')
   const [hoja, setHoja] = useState(false)
   const [recogido, setRecogido] = useState(0)
+  const [base, setBase] = useState(0) // la base que se deja en la caja ESTA vez (se guarda en recaudos.base)
+  const [hojaBase, setHojaBase] = useState(false)
+  const [sugeridas, setSugeridas] = useState<Record<Sede, number>>({ gacha: 0, principal: 0 })
+  const [errBase, setErrBase] = useState<string | null>(null)
+  const [guardandoBase, setGuardandoBase] = useState(false)
   const [nota, setNota] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,7 +87,33 @@ export default function Recaudo() {
 
   function abrir() {
     if (!c) return
-    idRecaudo.current = uuid(); setRecogido(Math.max(0, c.esperado)); setNota(''); setError(null); setHoja(true)
+    idRecaudo.current = uuid(); setRecogido(Math.max(0, c.esperado)); setBase(c.base); setNota(''); setError(null); setHoja(true)
+  }
+
+  async function abrirBase() {
+    setErrBase(null)
+    const { data, error: e } = await supabase.from('configuracion').select('clave, valor').in('clave', ['base_caja_gacha', 'base_caja_principal'])
+    if (e) { setErrBase('No se pudo leer la base actual: ' + e.message); return }
+    const v = (k: string) => Number(data?.find((x) => x.clave === k)?.valor ?? 0)
+    setSugeridas({ gacha: v('base_caja_gacha'), principal: v('base_caja_principal') })
+    setHojaBase(true)
+  }
+
+  async function guardarBase() {
+    if (guardandoBase || !enLinea) return
+    setGuardandoBase(true); setErrBase(null)
+    try {
+      for (const s of ['gacha', 'principal'] as Sede[]) {
+        const { data, error: e } = await supabase.from('configuracion').update({ valor: String(sugeridas[s]) }).eq('clave', `base_caja_${s}`).select('clave')
+        if (e || !data?.length) { setErrBase(e?.message ?? 'No se pudo guardar la base (¿sigues como admin?)'); return }
+      }
+      await Promise.all([qc.invalidateQueries({ queryKey: ['recaudo'] }), qc.invalidateQueries({ queryKey: ['config'] })])
+      setHojaBase(false)
+    } catch {
+      setErrBase('No hubo conexión. No se guardó nada; intenta de nuevo.')
+    } finally {
+      setGuardandoBase(false)
+    }
   }
 
   async function confirmar() {
@@ -77,11 +121,11 @@ export default function Recaudo() {
     bloqueo.current = true
     setGuardando(true); setError(null)
     try {
-      const { error: e } = await supabase.rpc('registrar_recaudo', { p_id: idRecaudo.current, p_sede: sede, p_hasta: c.hasta, p_recogido: recogido, p_nota: nota.trim() || null })
+      const { error: e } = await supabase.rpc('registrar_recaudo_con_base', { p_id: idRecaudo.current, p_sede: sede, p_hasta: c.hasta, p_recogido: recogido, p_base: base, p_nota: nota.trim() || null })
       if (e) { setError(/fetch|network|Load failed/i.test(e.message) ? 'No hubo conexión. No se guardó nada; intenta de nuevo.' : e.message); return }
       await Promise.all(['recaudo', 'recaudos'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
       setHoja(false)
-      setHecho(`Recogiste ${money(recogido)} en ${nombreSede(sede)}${dif === 0 ? ', justo lo esperado.' : dif > 0 ? `; sobraron ${money(dif)}.` : `; faltaron ${money(-dif)}.`} La base de ${money(c.base)} se quedó en la caja.`)
+      setHecho(`Recogiste ${money(recogido)} en ${nombreSede(sede)}${dif === 0 ? ', justo lo esperado.' : dif > 0 ? `; sobraron ${money(dif)}.` : `; faltaron ${money(-dif)}.`} La base de ${money(base)} se quedó en la caja.`)
     } catch {
       setError('No hubo conexión. No se guardó nada; intenta de nuevo.')
     } finally {
@@ -137,6 +181,7 @@ export default function Recaudo() {
               <div className="mt-3 rounded-[20px] bg-brand-soft px-4 py-3.5">
                 <div className="flex justify-between text-[15px] font-extrabold text-[#3A2D70]"><span>En la caja debe haber</span><span>{moneyN(c.en_caja)}</span></div>
                 <div className="mt-1 text-sm font-bold leading-[1.4] text-[#3A2D70]">Base fija {money(c.base)} + {moneyN(c.esperado)} para ti. La base se queda en la caja para los vueltos.</div>
+                <button onClick={abrirBase} disabled={!enLinea} className="mt-2.5 h-11 rounded-full bg-white px-4 text-[13px] font-extrabold text-brand">Cambiar base de caja</button>
               </div>
 
               <h2 className="mb-0 mt-5 font-display text-xl font-semibold">Gastos descontados</h2>
@@ -175,6 +220,7 @@ export default function Recaudo() {
               <div key={h.id} className="border-t border-line py-3 first:border-t-0">
                 <div className="flex items-center justify-between"><div className="text-base font-extrabold">{fechaCorta(fechaBogota(new Date(h.hasta).getTime()))} · {nombreSede(h.sede)}</div><div className="font-display text-[19px] font-semibold">{money(h.recogido)}</div></div>
                 <div className="mt-0.5 flex justify-between text-[13px] font-bold text-ink2"><span>Esperado {moneyN(h.esperado)}</span><span style={{ color: ch.fg }}>{h.diferencia === 0 ? 'Coincide' : `${h.diferencia > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(h.diferencia))}`}</span></div>
+                <div className="mt-0.5 text-[13px] font-bold text-ink2">Base que dejaste: {money(h.base)}</div>
                 {h.nota && <div className="mt-0.5 text-[13px] font-bold text-ink2">{h.nota}</div>}
               </div>
             )
@@ -189,16 +235,37 @@ export default function Recaudo() {
         <Hoja onClose={() => setHoja(false)}>
           <h2 className="mb-0 mt-4 font-display text-2xl font-semibold">¿Cuánto recogiste en {nombreSede(sede)}?</h2>
           <div className="mt-1 text-sm font-bold text-ink2">Esperado: {moneyN(c.esperado)}</div>
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <button aria-label="Menos" onClick={() => setRecogido((v) => Math.max(0, v - 500))} className="h-14 w-14 rounded-[18px] bg-brand-soft text-[28px] font-extrabold text-brand">−</button>
-            <input inputMode="numeric" value={money(recogido)} onChange={(e) => setRecogido(parseInt(e.target.value.replace(/\D/g, '') || '0', 10))} onFocus={(e) => e.target.select()}
-              className="box-border h-14 w-[170px] rounded-2xl border-2 border-lila bg-white text-center font-display text-[30px] font-semibold outline-none" />
-            <button aria-label="Más" onClick={() => setRecogido((v) => v + 500)} className="h-14 w-14 rounded-[18px] bg-brand text-[28px] font-extrabold text-white">+</button>
-          </div>
+          <div className="mt-4"><CampoDinero valor={recogido} onChange={setRecogido} paso={500} /></div>
           <div className="mt-2.5 text-center"><span className="inline-block rounded-full px-3.5 py-1.5 text-sm font-extrabold" style={{ background: chip.bg, color: chip.fg }}>{chip.texto}</span></div>
+          <div className="mt-4 rounded-[20px] bg-bg px-3.5 py-3.5">
+            <div className="text-[13px] font-extrabold text-ink2">Base que dejas en la caja esta vez</div>
+            <div className="mt-2"><CampoDinero valor={base} onChange={setBase} paso={1000} ancho="w-[150px]" /></div>
+            <div className="mt-2 text-center text-[13px] font-bold text-ink2">
+              {base === c.base ? `Es la base sugerida de ${nombreSede(sede)}.` : `Distinta de la sugerida (${money(c.base)}). Solo cambia este recaudo.`}
+              {base !== c.base && <button type="button" onClick={() => setBase(c.base)} className="ml-1.5 h-11 font-extrabold text-brand">Volver a {money(c.base)}</button>}
+            </div>
+          </div>
           <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={200} placeholder="Nota (opcional)" className="mt-3 box-border h-12 w-full rounded-[14px] border-2 border-lila px-3 text-[15px] font-bold outline-none" />
           {error && <div className="mt-2.5 rounded-[14px] bg-err-bg px-3 py-2.5 text-[13px] font-extrabold text-err-dark">{error}</div>}
           <button onClick={confirmar} disabled={guardando || !enLinea} className={`mt-[18px] block h-[58px] w-full rounded-[20px] text-[17px] font-extrabold text-white ${guardando || !enLinea ? 'bg-[#B8B2D0]' : 'bg-brand'}`}>{guardando ? 'Guardando…' : 'Confirmar recaudo'}</button>
+        </Hoja>
+      )}
+
+      {hojaBase && (
+        <Hoja onClose={() => setHojaBase(false)}>
+          <h2 className="mb-0 mt-4 font-display text-2xl font-semibold">Base de caja sugerida</h2>
+          <div className="mt-1 text-sm font-bold leading-[1.4] text-ink2">Es la que aparece ya escrita al registrar cada recaudo. Cambiarla no afecta los recaudos anteriores: cada uno guarda la base que dejaste ese día.</div>
+          {(['gacha', 'principal'] as Sede[]).map((s) => (
+            <div key={s} className="mt-4">
+              <div className="mb-1.5 text-[13px] font-extrabold text-ink2">{nombreSede(s)}</div>
+              <CampoDinero valor={sugeridas[s]} onChange={(n) => setSugeridas((p) => ({ ...p, [s]: n }))} paso={1000} ancho="w-[150px]" />
+            </div>
+          ))}
+          {errBase && <div className="mt-2.5 rounded-[14px] bg-err-bg px-3 py-2.5 text-[13px] font-extrabold text-err-dark">{errBase}</div>}
+          <div className="mt-[18px] flex gap-2.5">
+            <button onClick={() => setHojaBase(false)} className="h-[56px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
+            <button onClick={guardarBase} disabled={guardandoBase || !enLinea} className={`h-[56px] flex-[2] rounded-[18px] text-base font-extrabold text-white ${guardandoBase || !enLinea ? 'bg-[#B8B2D0]' : 'bg-brand'}`}>{guardandoBase ? 'Guardando…' : 'Guardar base'}</button>
+          </div>
         </Hoja>
       )}
 
