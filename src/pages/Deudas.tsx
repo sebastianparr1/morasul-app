@@ -10,6 +10,7 @@ import Estado from '../components/Estado'
 import Campana from '../components/Campana'
 import { Hoja } from '../components/Hoja'
 import { EstadoEnvio } from './ventas/Vender'
+import ErrorConsulta from '../components/ErrorConsulta'
 
 const METODOS = [
   { id: 'efectivo', label: 'Efectivo', bg: '#DDF0C2', fg: '#2F5A12' },
@@ -75,7 +76,7 @@ export default function Deudas() {
       </div>
 
       {pend.isPending && !pend.data && <div className="mt-3 h-32 animate-pulse rounded-card bg-[#DCD8EC]" />}
-      {pend.isError && !pend.data && <div className="mt-3 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudieron cargar las deudas. Revisa tu conexión.</div>}
+      {pend.isError && !pend.data && <ErrorConsulta error={pend.error} que="las deudas" onReintentar={() => void pend.refetch()} className="mt-3" />}
 
       {personas.map((p) => (
         <div key={p.clave} className="mt-3 rounded-card bg-white p-4">

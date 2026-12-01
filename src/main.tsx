@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { queryClient } from './lib/queryClient'
 import { iniciarCola } from './lib/cola'
 import App from './App'
+import PantallaSegura from './components/PantallaSegura'
 import './index.css'
 
 const persister = createSyncStoragePersister({ storage: window.localStorage, key: 'morasul-cache' })
@@ -15,7 +16,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 1000 * 60 * 60 * 24 * 7 }}>
       <AuthProvider>
-        <App />
+        <PantallaSegura nombre="app"><App /></PantallaSegura>
       </AuthProvider>
     </PersistQueryClientProvider>
   </StrictMode>,

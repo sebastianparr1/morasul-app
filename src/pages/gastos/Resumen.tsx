@@ -10,6 +10,7 @@ import { money, uuid } from '../../lib/formato'
 import { sedesDe } from '../../lib/permisos'
 import { useEnLinea } from '../../lib/useEnLinea'
 import { Cerrar, Hoja } from '../../components/Hoja'
+import ErrorConsulta from '../../components/ErrorConsulta'
 
 type Fila = Gasto & { local?: 'por_enviar' | 'error'; localError?: string; blob?: Blob | null }
 const nombreSede = (s: string) => (s === 'gacha' ? 'Gacha' : 'Principal')
@@ -79,7 +80,7 @@ export default function Resumen({ aviso }: { aviso: (t: string) => void }) {
       )}
 
       {gastos.isPending && !gastos.data && <div className="mt-2.5 h-32 animate-pulse rounded-card bg-[#DCD8EC]" />}
-      {gastos.isError && !gastos.data && <div className="mt-2.5 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudo cargar el historial. Revisa tu conexión.</div>}
+      {gastos.isError && !gastos.data && <ErrorConsulta error={gastos.error} que="el historial de gastos" onReintentar={() => void gastos.refetch()} className="mt-2.5" />}
 
       <div className="mt-2.5 rounded-card bg-white px-3.5 py-1">
         {lista.map((g) => {

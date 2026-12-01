@@ -11,6 +11,7 @@ import { useEnLinea } from '../../lib/useEnLinea'
 import { Cerrar, Hoja } from '../../components/Hoja'
 import PagoSelector, { pagoDesde, pagosDe, textoPago, type Pago } from '../../components/PagoSelector'
 import { EstadoEnvio } from './Vender'
+import ErrorConsulta from '../../components/ErrorConsulta'
 
 interface FilaOrden {
   id: string; date: string; sede: string; total: number; payment_type: string; amount_cash: number; amount_nequi: number; amount_llave: number
@@ -149,7 +150,7 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       </div>
 
       {ordenes.isError && !ordenes.data && (
-        <div className="mt-3 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudo cargar el historial. Revisa tu conexión.</div>
+        <ErrorConsulta error={ordenes.error} que="el historial de ventas" onReintentar={() => void ordenes.refetch()} className="mt-3" />
       )}
       {ordenes.isPending && !ordenes.data && <div className="mt-3 h-40 animate-pulse rounded-card bg-[#DCD8EC]" />}
       {ordenes.data && ventas.length === 0 && (

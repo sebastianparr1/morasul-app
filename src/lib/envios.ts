@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { ErrorBD } from './errores'
 
 export interface ItemEnvio { flavor_id: string; quantity_sent: number; quantity_received: number | null }
 
@@ -22,7 +23,7 @@ export function useEnviosHist() {
         .from('receptions')
         .select('id, date, status, confirmed_at, edit_reason, reception_items(flavor_id, quantity_sent, quantity_received)')
         .in('status', ['confirmada', 'editada', 'devuelta']).order('date', { ascending: false }).order('created_at', { ascending: false }).limit(40)
-      if (error) throw new Error(error.message)
+      if (error) throw new ErrorBD(error)
       return (data ?? []) as unknown as EnvioConfirmado[]
     },
   })
@@ -48,9 +49,9 @@ export function usePedidos() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('pedidos')
-        .select('id, estado, nota, pedido_por, creado_en, despachado_en, reception_id, pedido_items(flavor_id, cantidad), receptions(status, reception_items(flavor_id, quantity_sent, quantity_received))')
+        .select('id, estado, nota, pedido_por, creado_en, despachado_en, reception_id, pedido_items(flavor_id, cantidad), receptions!pedidos_reception_id_fkey(status, reception_items(flavor_id, quantity_sent, quantity_received))')
         .order('creado_en', { ascending: false }).limit(60)
-      if (error) throw new Error(error.message)
+      if (error) throw new ErrorBD(error)
       return (data ?? []) as unknown as PedidoFila[]
     },
   })
@@ -61,7 +62,7 @@ export function usePerfiles() {
     queryKey: ['perfiles'],
     queryFn: async () => {
       const { data, error } = await supabase.from('profiles').select('user_id, full_name, username')
-      if (error) throw new Error(error.message)
+      if (error) throw new ErrorBD(error)
       return Object.fromEntries((data ?? []).map((p) => [p.user_id, p.full_name || p.username])) as Record<string, string>
     },
   })

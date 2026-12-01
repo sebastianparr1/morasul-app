@@ -4,6 +4,7 @@ import { NAV_BASE, MAS, type Seccion } from '../lib/permisos'
 import { Icono, NOMBRE_NAV } from './Icono'
 import BannerSync from './BannerSync'
 import BotonSalir from './BotonSalir'
+import PantallaSegura from './PantallaSegura'
 
 const RUTA = (s: string) => (s === 'panel' ? '/' : `/${s}`)
 
@@ -48,7 +49,7 @@ export default function Layout() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <BannerSync />
         <main className="flex-1 overflow-y-auto px-4 pb-[104px] pt-5 lg:px-7 lg:pb-8 lg:pt-6">
-          <div className="mx-auto max-w-[1100px]"><Outlet /></div>
+          <div className="mx-auto max-w-[1100px]"><PantallaSegura key={loc.pathname} nombre={loc.pathname}><Outlet /></PantallaSegura></div>
         </main>
 
         {/* Barra de abajo (móvil) */}

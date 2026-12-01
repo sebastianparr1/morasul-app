@@ -2,6 +2,7 @@ import { useSabores } from '../../lib/datos'
 import { reintentar, useCola } from '../../lib/cola'
 import { usePedidos, type PedidoFila } from '../../lib/envios'
 import { diaCorto, fechaBogota } from '../../lib/fechas'
+import ErrorConsulta from '../../components/ErrorConsulta'
 
 const corto = (label: string) => label.replace(' con bocadillo', '')
 
@@ -19,13 +20,13 @@ export default function HistorialPedidos() {
   const { todos } = useSabores()
   const pedidos = usePedidos()
   const { items } = useCola()
-  const label = (id: string) => corto(todos.find((s) => s.id === id)?.label ?? 'Sabor')
+  const label = (id: string) => { const s = todos.find((x) => x.id === id); return corto(s ? `${s.label}${s.activo ? '' : ' (inactivo)'}` : 'Sabor') }
   const locales = items.flatMap((i) => (i.tipo === 'pedido' && i.estado !== 'enviada' ? [i] : []))
 
   return (
     <div>
       {pedidos.isPending && !pedidos.data && <div className="mt-3.5 h-32 animate-pulse rounded-card bg-[#DCD8EC]" />}
-      {pedidos.isError && !pedidos.data && <div className="mt-3.5 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudo cargar el historial. Revisa tu conexión.</div>}
+      {pedidos.isError && !pedidos.data && <ErrorConsulta error={pedidos.error} que="el historial de pedidos" onReintentar={() => void pedidos.refetch()} className="mt-3.5" />}
 
       <div className="mt-3.5 rounded-card bg-white px-3.5 py-1">
         {locales.map((i) => (

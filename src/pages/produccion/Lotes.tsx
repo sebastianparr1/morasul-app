@@ -8,6 +8,7 @@ import { hoyBogota } from '../../lib/fechas'
 import { useEnLinea } from '../../lib/useEnLinea'
 import Glifo from '../../components/Glifo'
 import { Cerrar, Hoja } from '../../components/Hoja'
+import ErrorConsulta from '../../components/ErrorConsulta'
 
 type Pestana = 'todos' | 'hoy' | 'prox'
 const PAGINA = 20
@@ -88,7 +89,7 @@ export default function Lotes({ inicial, aviso }: { inicial: Pestana; aviso: (t:
       )}
 
       {lotes.isPending && !lotes.data && <div className="mt-3.5 h-40 animate-pulse rounded-card bg-[#DCD8EC]" />}
-      {lotes.isError && !lotes.data && <div className="mt-3.5 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudieron cargar los lotes. Revisa tu conexión.</div>}
+      {lotes.isError && !lotes.data && <ErrorConsulta error={lotes.error} que="los lotes" onReintentar={() => void lotes.refetch()} className="mt-3.5" />}
 
       {lotes.data && (
         <div className="mt-3.5 rounded-card bg-white px-3.5 py-1">

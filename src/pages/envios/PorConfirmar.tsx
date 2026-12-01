@@ -7,6 +7,7 @@ import { fechaCorta, hace } from '../../lib/fechas'
 import { uuid } from '../../lib/formato'
 import { useEnLinea } from '../../lib/useEnLinea'
 import { Hoja } from '../../components/Hoja'
+import ErrorConsulta from '../../components/ErrorConsulta'
 import { EstadoEnvio } from '../ventas/Vender'
 import AccionesAdmin from './AccionesAdmin'
 
@@ -49,7 +50,10 @@ export default function PorConfirmar({ aviso }: { aviso: (t: string) => void }) 
 
   return (
     <div>
-      {lista.length === 0 && (
+      {pendientes.isPending && !pendientes.data && <div className="mt-3.5 h-32 animate-pulse rounded-card bg-[#DCD8EC]" />}
+      {pendientes.isError && !pendientes.data && <ErrorConsulta error={pendientes.error} que="los envíos por confirmar" onReintentar={() => void pendientes.refetch()} />}
+      {pedidos.isError && !pedidos.data && pendientes.data && <ErrorConsulta error={pedidos.error} que="los pedidos enlazados a los envíos" onReintentar={() => void pedidos.refetch()} />}
+      {pendientes.data && lista.length === 0 && (
         <div className="mt-3.5 rounded-card bg-ok-bg px-4 py-6 text-center text-[15px] font-extrabold text-[#2F5A12]">Todo confirmado. No hay envíos pendientes.</div>
       )}
 

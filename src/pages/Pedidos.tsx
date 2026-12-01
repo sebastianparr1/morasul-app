@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { usePedidos } from '../lib/envios'
 import Estado from '../components/Estado'
@@ -15,7 +16,9 @@ export default function Pedidos() {
   const rol = perfil!.rol
   const puedePedir = rol === 'admin' || rol === 'seller'
   const puedeDespachar = rol === 'admin' || rol === 'production'
-  const [vista, setVista] = useState<Vista>(puedePedir ? 'hacer' : 'desp')
+  const [params] = useSearchParams()
+  const ver = params.get('ver') // la alerta del Panel llega con ?ver=despachar
+  const [vista, setVista] = useState<Vista>(ver === 'despachar' && puedeDespachar ? 'desp' : ver === 'historial' ? 'hist' : puedePedir ? 'hacer' : 'desp')
   const pedidos = usePedidos()
   const porDespachar = (pedidos.data ?? []).filter((p) => p.estado === 'pedido').length
 

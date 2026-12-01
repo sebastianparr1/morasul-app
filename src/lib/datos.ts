@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { ErrorBD, type ErrorPostgrest } from './errores'
 import { useAuth } from '../auth/AuthContext'
 import { sedesDe, type Rol, type Seccion } from './permisos'
 import { armarSabores, type Sabor, type SaborBD } from './sabores'
@@ -11,9 +12,9 @@ import { fechaBogota, fechaCorta, hace, hoyBogota, inicioMes, proximoViernes, su
 
 const REFRESCO = 60_000
 
-async function leer<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+async function leer<T>(p: PromiseLike<{ data: T | null; error: ErrorPostgrest | null }>): Promise<T> {
   const { data, error } = await p
-  if (error) throw new Error(error.message)
+  if (error) throw new ErrorBD(error)
   return (data ?? []) as T
 }
 
@@ -235,7 +236,7 @@ export function usePanel() {
     }
   }, [sabores, st, enCamino, ventas.data, prod.data, umbralBajo, hoy, mes, cola])
 
-  return { ...datos, umbralBajo, cargando: pendSab || stock.isPending || ventas.isPending, error: stock.isError && !stock.data }
+  return { ...datos, umbralBajo, cargando: pendSab || stock.isPending || ventas.isPending, error: stock.isError && !stock.data ? stock.error : null, reintentar: () => void stock.refetch() }
 }
 
 // ---------- Alertas ----------
@@ -251,7 +252,13 @@ export interface Alerta {
   cuando: string
   ir: string
   ruta: string | null
+  /** 0 pedido de Gacha por despachar · 1 envío sin confirmar · 2 stock bajo · 3 las demás */
+  prioridad: 0 | 1 | 2 | 3
+  /** momento de la alerta (para ordenar de la más reciente a la más antigua dentro de su grupo) */
+  ts: number
 }
+
+const PRIORIDAD: Record<Alerta['clave'], Alerta['prioridad']> = { pedido: 0, envio: 1, stockP: 2, stockG: 2, venc: 3, conteo: 3, diferencia: 3, parcial: 3, deuda: 3, envioAdmin: 3 }
 
 const ORDEN: Record<Rol, Alerta['clave'][]> = {
   admin: ['stockP', 'stockG', 'venc', 'pedido', 'envio', 'deuda'],
@@ -287,8 +294,10 @@ export function useAlertas() {
         .sort((a, b) => a.q - b.q).map((x) => `${x.s.label} · ${x.q}`)
 
     const out: Alerta[] = []
+    const ahora = Date.now()
     for (const clave of ORDEN[rol]) {
-      let a: Omit<Alerta, 'id'> | null = null
+      let a: Omit<Alerta, 'id' | 'prioridad' | 'ts'> | null = null
+      let ts = ahora
       if (clave === 'stockP') {
         const chips = bajos('principal')
         if (chips.length) a = { tipo: 'stock', clave, titulo: 'Stock bajo en Principal', texto: '', chips, cuando: 'Hoy', ir: 'Producir', ruta: ruta('produccion') }
@@ -307,8 +316,9 @@ export function useAlertas() {
           const n = ps.reduce((a, p) => a + p.pedido_items.reduce((x, i) => x + i.cantidad, 0), 0)
           a = {
             tipo: 'pedido', clave, titulo: ps.length > 1 ? `${ps.length} pedidos de Gacha por despachar` : 'Pedido de Gacha por despachar',
-            texto: `${n} helados · ${hace(ps[0].creado_en).toLowerCase()}`, chips: [], cuando: hace(ps[0].creado_en), ir: 'Despachar', ruta: ruta('pedidos'),
+            texto: `${n} helados · ${hace(ps[0].creado_en).toLowerCase()}`, chips: [], cuando: hace(ps[0].creado_en), ir: 'Despachar', ruta: puede('pedidos') ? '/pedidos?ver=despachar' : null,
           }
+          ts = new Date(ps[ps.length - 1].creado_en).getTime()
         }
       } else if (clave === 'envio') {
         // Los que ya se confirmaron en este celular (aunque falte enviar la confirmación) dejan de estar por confirmar
@@ -321,8 +331,9 @@ export function useAlertas() {
           a = {
             tipo: 'envio', clave, titulo: es.length > 1 ? `${es.length} envíos por confirmar` : 'Envío por confirmar',
             texto: uno ? `${n} ${nombre.get(items[0].flavor_id) ?? ''} llegaron de Principal` : `${n} helados llegaron de Principal`,
-            chips: [], cuando: hace(es[0].created_at), ir: 'Confirmar', ruta: ruta('envios'),
+            chips: [], cuando: hace(es[0].created_at), ir: 'Confirmar', ruta: puede('envios') ? '/envios?ver=pend' : null,
           }
+          ts = new Date(es[es.length - 1].created_at).getTime()
         }
       } else if (clave === 'deuda') {
         // Deudas fiadas con más de 7 días (solo campana: el diseño del Panel no las lleva)
@@ -334,6 +345,7 @@ export function useAlertas() {
             texto: viejas.length > 1 ? viejas.map((x) => `${x.nombre} (${money(x.monto)})`).join(', ') : `${p.nombre} debe ${money(p.monto)}`,
             chips: [], cuando: `Desde hace ${p.dias} días`, ir: 'Ver deudas', ruta: ruta('deudas'),
           }
+          ts = ahora - p.dias * 86400000
         }
       } else if (clave === 'conteo') {
         // El recordatorio se apaga cuando la sede de la persona ya tiene un conteo reciente (aunque falte enviarlo desde este celular)
@@ -343,7 +355,7 @@ export function useAlertas() {
           || cola.some((i) => i.tipo === 'conteo' && i.sede === sedeMia && i.creado > hace5)
         if (!contado) a = { tipo: 'conteo', clave, titulo: 'Conteo del viernes', texto: `Próximo: ${proximoViernes(hoy)}`, chips: [], cuando: 'Cada viernes', ir: 'Contar', ruta: ruta('conteo') }
       }
-      if (a) out.push({ ...a, id: `${a.clave}|${a.titulo}|${a.texto}|${a.chips.join(',')}` })
+      if (a) out.push({ ...a, id: `${a.clave}|${a.titulo}|${a.texto}|${a.chips.join(',')}`, prioridad: PRIORIDAD[a.clave], ts })
     }
     // Alertas de la base: diferencias de envío (admin) y pedidos que salieron incompletos (Venta y admin)
     for (const d of dbLista.data ?? []) {
@@ -352,10 +364,11 @@ export function useAlertas() {
       const destino = d.ruta?.split('?')[0].replace('/', '') as Seccion | undefined
       out.push({
         id: `db|${d.id}`, tipo: clave === 'envioAdmin' ? 'envio' : clave, clave, titulo: d.titulo, texto: d.detalle ?? '', chips: [], cuando: hace(d.creada_en),
-        ir: 'Ver', ruta: destino && puede(destino) ? d.ruta : null,
+        ir: 'Ver', ruta: destino && puede(destino) ? d.ruta : null, prioridad: PRIORIDAD[clave], ts: new Date(d.creada_en).getTime(),
       })
     }
-    return out
+    // Más importantes arriba; dentro de cada grupo, de la más reciente a la más antigua
+    return out.sort((x, y) => x.prioridad - y.prioridad || y.ts - x.ts)
   }, [perfil, sabores, stockMapa, lotes.data, envios.data, pedidos.data, umbralBajo, diasVence, hoy, cola, dbLista.data, deudas.data, conteos.data])
 
   const { leidas: locales, marcar: marcarLocal, marcarTodas: marcarTodasLocal } = useLeidas()

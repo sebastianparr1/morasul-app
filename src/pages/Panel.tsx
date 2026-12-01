@@ -7,6 +7,7 @@ import Campana from '../components/Campana'
 import Estado from '../components/Estado'
 import Glifo from '../components/Glifo'
 import { Hoja, Cerrar } from '../components/Hoja'
+import ErrorConsulta from '../components/ErrorConsulta'
 
 const AL: Record<string, { bg: string; fg: string; d: string }> = {
   stockP: { bg: '#FFF1D6', fg: '#7A4A00', d: 'M12 3 2.5 20h19L12 3ZM12 10v4M12 17h.01' },
@@ -64,10 +65,33 @@ export default function Panel() {
         <Campana />
       </div>
 
-      {p.error && (
-        <div className="mt-4 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">
-          No se pudieron cargar los datos. Revisa tu conexión e intenta de nuevo.
-        </div>
+      {p.error && <ErrorConsulta error={p.error} que="el stock y las ventas" onReintentar={p.reintentar} className="mt-4" />}
+
+      {alertas.length > 0 && (
+        <section aria-label="Alertas" className="mt-4 grid gap-3 lg:grid-cols-2">
+          {alertas.map((a) => {
+            const c = AL[a.clave]
+            const cuerpo = (
+              <>
+                <div className="flex items-center gap-2 text-sm font-extrabold" style={{ color: c.fg }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={c.fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={c.d} /></svg>
+                  <span className="flex-1">{a.titulo}</span>
+                  {a.ruta && <span className="text-[13px]">{a.ir} ›</span>}
+                </div>
+                {a.texto && <div className="mt-1 text-[13px] font-bold" style={{ color: c.fg }}>{a.texto}</div>}
+                {a.chips.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {a.chips.map((ch) => <span key={ch} className="rounded-full bg-white px-[11px] py-[5px] text-[13px] font-extrabold" style={{ color: c.fg }}>{ch}</span>)}
+                  </div>
+                )}
+              </>
+            )
+            const cls = 'block min-h-[44px] rounded-[20px] p-3.5 no-underline'
+            return a.ruta
+              ? <Link key={a.id} to={a.ruta} className={cls} style={{ background: c.bg }}>{cuerpo}</Link>
+              : <div key={a.id} className={cls} style={{ background: c.bg }}>{cuerpo}</div>
+          })}
+        </section>
       )}
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -93,8 +117,8 @@ export default function Panel() {
         <Resumen movil titulo="Menos vendido del mes" t={p.menosVendido} unidad="" bg="#EEF3BE" fg="#4A5A0C" vacio="Sin ventas" campo="mes" ancho={170} />
       </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-[18px]">
-        <div className="lg:order-1">
+      <div>
+        <div>
           <div className="mt-6 flex items-baseline justify-between">
             <h2 className="m-0 font-display text-[21px] font-semibold">Sabores</h2>
             <span className="text-[13px] font-bold text-ink2">Toca uno para ver el detalle</span>
@@ -142,31 +166,6 @@ export default function Panel() {
           </div>
         </div>
 
-        <div className="lg:order-2">
-          {alertas.length > 0 && <h2 className="mb-0 mt-6 font-display text-[21px] font-semibold lg:mt-6">Alertas</h2>}
-          {alertas.map((a) => {
-            const c = AL[a.clave]
-            const cuerpo = (
-              <>
-                <div className="flex items-center gap-2 text-sm font-extrabold" style={{ color: c.fg }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={c.fg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={c.d} /></svg>
-                  <span className="flex-1">{a.titulo}</span>
-                  {a.ruta && <span className="text-[13px]">{a.ir} ›</span>}
-                </div>
-                {a.texto && <div className="mt-1 text-[13px] font-bold" style={{ color: c.fg }}>{a.texto}</div>}
-                {a.chips.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {a.chips.map((ch) => <span key={ch} className="rounded-full bg-white px-[11px] py-[5px] text-[13px] font-extrabold" style={{ color: c.fg }}>{ch}</span>)}
-                  </div>
-                )}
-              </>
-            )
-            const cls = 'mt-3 block rounded-[20px] p-3.5 no-underline'
-            return a.ruta
-              ? <Link key={a.id} to={a.ruta} className={cls} style={{ background: c.bg }}>{cuerpo}</Link>
-              : <div key={a.id} className={cls} style={{ background: c.bg }}>{cuerpo}</div>
-          })}
-        </div>
       </div>
 
       {t && (

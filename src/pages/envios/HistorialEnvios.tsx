@@ -3,6 +3,7 @@ import { reintentar, useCola } from '../../lib/cola'
 import { useAuth } from '../../auth/AuthContext'
 import { useAccionesEnvio, useEnviosHist, usePerfiles } from '../../lib/envios'
 import { fechaCorta, fechaBogota } from '../../lib/fechas'
+import ErrorConsulta from '../../components/ErrorConsulta'
 
 export default function HistorialEnvios() {
   const { todos } = useSabores()
@@ -18,7 +19,7 @@ export default function HistorialEnvios() {
   return (
     <div>
       {hist.isPending && !hist.data && <div className="mt-3.5 h-32 animate-pulse rounded-card bg-[#DCD8EC]" />}
-      {hist.isError && !hist.data && <div className="mt-3.5 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudo cargar el historial. Revisa tu conexión.</div>}
+      {hist.isError && !hist.data && <ErrorConsulta error={hist.error} que="el historial de envíos" onReintentar={() => void hist.refetch()} className="mt-3.5" />}
 
       {locales.map((i) => {
         const llegaron = i.lineas.reduce((a, l) => a + l.recibido, 0)
