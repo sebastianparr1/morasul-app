@@ -18,11 +18,18 @@ interface FilaOrden {
   created_by: string | null; created_at: string
   sales_log: { flavor_id: string; quantity: number; unit_price: number }[]
   ventas_cliente: { client_id: string } | { client_id: string }[] | null
-  venta_correcciones: { id: string; motivo: string; cuando: string; por: string | null }[]
+  venta_correcciones: { id: string; motivo: string; cuando: string; por: string | null; antes: SnapVenta | null; despues: { anulada?: boolean } | null }[]
   deudas: { nombre: string; estado: 'pendiente' | 'pagada'; pagada_metodo: string | null }[]
 }
 
+/** Cómo era la venta antes de corregirla o eliminarla (venta_correcciones.antes) */
+interface SnapVenta { total: number; lineas: { flavor_id: string; quantity: number; unit_price: number }[]; deuda_cancelada?: { nombre: string; monto: number }[] }
+
 export interface VentaVista {
+  /** Venta eliminada (anulada con registro): ya no cuenta, pero queda en el historial con su motivo */
+  anulada?: boolean
+  /** Lo que valía antes de eliminarla */
+  totalAntes?: number
   key: string // lo que se manda a corregir_venta: UUID del celular si lo tiene, si no el id de la orden
   ts: number
   fecha: string
@@ -58,7 +65,7 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
     queryFn: async () => {
       const { data, error } = await supabase
         .from('sales_orders')
-        .select('id, date, sede, total, payment_type, amount_cash, amount_nequi, amount_llave, created_by, created_at, sales_log(flavor_id, quantity, unit_price), ventas_cliente(client_id), venta_correcciones(id, motivo, cuando, por), deudas(nombre, estado, pagada_metodo)')
+        .select('id, date, sede, total, payment_type, amount_cash, amount_nequi, amount_llave, created_by, created_at, sales_log(flavor_id, quantity, unit_price), ventas_cliente(client_id), venta_correcciones(id, motivo, cuando, por, antes, despues), deudas(nombre, estado, pagada_metodo)')
         .eq('sede', sede).gte('date', desde).order('created_at', { ascending: false }).limit(400)
       if (error) throw new Error(error.message)
       return (data ?? []) as unknown as FilaOrden[]
@@ -84,9 +91,13 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       const cid = un(o.ventas_cliente)?.client_id
       if (cid) idsServidor.add(cid)
       const ult = [...(o.venta_correcciones ?? [])].sort((a, b) => b.cuando.localeCompare(a.cuando))[0]
+      const anulada = !!ult && (ult.despues?.anulada === true || (Number(o.total) === 0 && (o.sales_log ?? []).length === 0))
+      // Una venta eliminada ya no tiene líneas: se muestra lo que era según el registro (la primera corrección guarda "cómo era")
+      const original = anulada ? [...(o.venta_correcciones ?? [])].sort((a, b) => a.cuando.localeCompare(b.cuando))[0]?.antes ?? null : null
       out.push({
         key: cid ?? o.id, ts: new Date(o.created_at).getTime(), fecha: o.date,
-        lineas: (o.sales_log ?? []).map((l) => ({ flavor_id: l.flavor_id, label: etiqueta(l.flavor_id), quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
+        ...(anulada ? { anulada: true, totalAntes: Number(original?.total ?? 0) } : {}),
+        lineas: (anulada ? original?.lineas ?? [] : o.sales_log ?? []).map((l) => ({ flavor_id: l.flavor_id, label: etiqueta(l.flavor_id), quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
         pagos: { efectivo: Number(o.amount_cash), nequi: Number(o.amount_nequi), llave: Number(o.amount_llave) },
         total: Number(o.total), autorId: o.created_by, autor: (o.created_by && nombres.data?.[o.created_by]) || '—',
         corregida: !!ult, motivo: ult?.motivo,
@@ -107,6 +118,13 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       if (c.tipo !== 'correccion') continue
       const v = out.find((x) => x.key === c.ventaId || x.localId === c.ventaId)
       if (v) Object.assign(v, { lineas: c.lineas, pagos: c.pagos, total: c.total, corregida: true, motivo: c.motivo, local: v.local ?? c.estado, localId: v.localId ?? c.id, error: v.error ?? c.error })
+    }
+    // Eliminaciones pendientes de enviar: la venta ya se ve eliminada
+    const elim = items.filter((i) => i.tipo === 'anulacion' && i.estado !== 'enviada').sort((a, b) => a.creado - b.creado)
+    for (const c of elim) {
+      if (c.tipo !== 'anulacion') continue
+      const v = out.find((x) => x.key === c.ventaId || x.localId === c.ventaId)
+      if (v && !v.anulada) Object.assign(v, { anulada: true, totalAntes: v.total, total: 0, corregida: true, motivo: c.motivo, local: v.local ?? c.estado, localId: v.localId ?? c.id, error: v.error ?? c.error })
     }
     return out.sort((a, b) => b.ts - a.ts)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,7 +156,8 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
 
   const [sel, setSel] = useState<string | null>(null)
   const venta = ventas.find((v) => v.key === sel) ?? null
-  const totalGeneral = ventas.filter((v) => !v.fiado).reduce((a, v) => a + v.total, 0) + pagos.reduce((a, p) => a + p.monto, 0)
+  const vigentes = ventas.filter((v) => !v.anulada)
+  const totalGeneral = vigentes.filter((v) => !v.fiado).reduce((a, v) => a + v.total, 0) + pagos.reduce((a, p) => a + p.monto, 0)
   const nombreSede = sede === 'gacha' ? 'Gacha' : 'Principal'
 
   return (
@@ -146,7 +165,7 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       <div className="mt-3.5 rounded-card bg-brand px-4 py-3.5 text-white">
         <div className="text-[13px] font-bold text-[#DAD4F0]">Ventas de {nombreSede} · últimos {DIAS} días</div>
         <div className="font-display text-[34px] font-semibold leading-[1.15]">{money(totalGeneral)}</div>
-        <div className="text-[13px] font-bold text-[#DAD4F0]">{ventas.length} ventas{pagos.length > 0 ? ` · ${pagos.length} ${pagos.length === 1 ? 'pago de deuda' : 'pagos de deuda'}` : ''} · toca una venta para verla o corregirla</div>
+        <div className="text-[13px] font-bold text-[#DAD4F0]">{vigentes.length} ventas{ventas.length > vigentes.length ? ` (${ventas.length - vigentes.length} eliminadas)` : ''}{pagos.length > 0 ? ` · ${pagos.length} ${pagos.length === 1 ? 'pago de deuda' : 'pagos de deuda'}` : ''} · toca una venta para verla, corregirla o eliminarla</div>
       </div>
 
       {ordenes.isError && !ordenes.data && (
@@ -168,15 +187,17 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
               <button key={v.key} onClick={() => setSel(v.key)} className="flex min-h-[64px] w-full items-center gap-2.5 border-0 border-t border-line bg-transparent py-2 text-left first:border-t-0">
                 <div className="w-14 text-[13px] font-extrabold text-ink2">{horaBogota(v.ts)}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-extrabold leading-[1.2]">{v.lineas.map((l) => `${l.quantity} ${l.label}`).join(' · ')}</div>
+                  <div className={`text-sm font-extrabold leading-[1.2] ${v.anulada ? 'text-ink2 line-through' : ''}`}>{v.lineas.map((l) => `${l.quantity} ${l.label}`).join(' · ') || 'Venta'}</div>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-extrabold text-brand">{v.fiado ? (v.fiado.pagada ? 'Fiado · pagado' : 'Fiado') : textoPago(v.pagos).replace(/ \$[\d.]+/g, '')}</span>
-                    {v.corregida && <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[13px] font-extrabold text-warn">Corregida</span>}
+                    {v.anulada
+                      ? <span className="rounded-full bg-err-bg px-2.5 py-0.5 text-[13px] font-extrabold text-err-dark">Eliminada</span>
+                      : <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-extrabold text-brand">{v.fiado ? (v.fiado.pagada ? 'Fiado · pagado' : 'Fiado') : textoPago(v.pagos).replace(/ \$[\d.]+/g, '')}</span>}
+                    {v.corregida && !v.anulada && <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[13px] font-extrabold text-warn">Corregida</span>}
                     {v.local === 'por_enviar' && <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[13px] font-extrabold text-warn">Por enviar</span>}
                     {v.local === 'error' && <span className="rounded-full bg-err-bg px-2.5 py-0.5 text-[13px] font-extrabold text-err-dark">No se pudo enviar</span>}
                   </div>
                 </div>
-                <div className="font-display text-lg font-semibold">{money(v.total)}</div>
+                <div className={`font-display text-lg font-semibold ${v.anulada ? 'text-ink2 line-through' : ''}`}>{money(v.anulada ? v.totalAntes ?? 0 : v.total)}</div>
               </button>
             ))}
             {pagosDia.map((p) => (
@@ -212,17 +233,31 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
             setSel(null)
             aviso('Corrección guardada')
           }}
+          onEliminar={async (motivo) => {
+            await encolar({
+              tipo: 'anulacion', id: uuid(), creado: Date.now(), estado: 'por_enviar', sede, ventaId: venta.key,
+              lineas: venta.lineas, total: venta.total, motivo, usuarioId: perfil.userId, usuario: perfil.nombre,
+            })
+            setSel(null)
+            aviso('Venta eliminada. Queda anotada en el historial.')
+          }}
         />
       )}
     </div>
   )
 }
 
-function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar }: {
+const MOTIVOS_ELIMINAR = ['Se registró por error', 'Se registró dos veces', 'El cliente no la llevó', 'Otro']
+
+function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar, onEliminar }: {
   venta: VentaVista; sede: Sede; sabores: ReturnType<typeof useSabores>['sabores']; precioBase: (s: ReturnType<typeof useSabores>['sabores'][number]) => number
-  enLinea: boolean; onClose: () => void; onGuardar: (l: LineaVenta[], p: Pago, motivo: string) => Promise<void>
+  enLinea: boolean; onClose: () => void; onGuardar: (l: LineaVenta[], p: Pago, motivo: string) => Promise<void>; onEliminar: (motivo: string) => Promise<void>
 }) {
   const [editando, setEditando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+  const [razon, setRazon] = useState<string | null>(null)
+  const [otro, setOtro] = useState('')
+  const motivoEliminar = razon === 'Otro' ? otro.trim() : razon ?? ''
   const [lns, setLns] = useState<LineaVenta[]>(venta.lineas)
   const [pago, setPago] = useState<Pago>(() => pagoDesde(venta.pagos, venta.total))
   const [motivo, setMotivo] = useState('')
@@ -234,12 +269,40 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
   const cambiar = (i: number, d: number) => setLns((ls) => ls.map((l, k) => (k === i ? { ...l, quantity: Math.max(0, l.quantity + d) } : l)))
   const libres = sabores.filter((s) => !lns.some((l) => l.flavor_id === s.id))
 
+  const unidades = venta.lineas.reduce((a, l) => a + l.quantity, 0)
+  if (eliminando) {
+    return (
+      <Hoja onClose={onClose}>
+        <div className="mt-3.5 flex items-center justify-between"><h2 className="m-0 font-display text-[22px] font-semibold">Eliminar venta</h2><Cerrar onClose={onClose} /></div>
+        <div className="mt-1.5 text-sm font-bold leading-[1.4] text-ink2">
+          Venta de las {horaBogota(venta.ts)} · {money(venta.total)} · {venta.lineas.map((l) => `${l.quantity} ${l.label}`).join(', ')}
+        </div>
+        <div className="mt-2.5 rounded-[14px] bg-warn-bg px-3 py-2.5 text-[13px] font-extrabold leading-[1.4] text-warn">
+          Los {unidades} helados vuelven al stock de {sede === 'gacha' ? 'Gacha' : 'Principal'} y {venta.fiado ? `se cancela la deuda de ${venta.fiado.nombre}` : `los ${money(venta.total)} dejan de contar`}. La venta queda anotada en el historial con tu nombre y el motivo.
+        </div>
+        <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Por qué la eliminas? (obligatorio)</div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {MOTIVOS_ELIMINAR.map((m) => (
+            <button key={m} onClick={() => setRazon(m)} className={`h-11 rounded-full px-3.5 text-[13px] font-extrabold ${razon === m ? 'bg-brand text-white' : 'bg-bg text-brand'}`}>{m}</button>
+          ))}
+        </div>
+        {razon === 'Otro' && <input value={otro} onChange={(e) => setOtro(e.target.value)} maxLength={120} placeholder="Escribe el motivo" className="mt-2 box-border h-12 w-full rounded-[14px] border-2 border-lila px-3 text-[15px] font-bold outline-none" />}
+        <button
+          disabled={!motivoEliminar || guardando}
+          onClick={async () => { if (bloqueo.current) return; bloqueo.current = true; setGuardando(true); await onEliminar(motivoEliminar) }}
+          className={`mt-3.5 block h-14 w-full rounded-[20px] text-[17px] font-extrabold text-white ${motivoEliminar && !guardando ? 'bg-[#C0392B]' : 'bg-[#B8B2D0]'}`}
+        >Eliminar venta</button>
+        <button onClick={() => setEliminando(false)} className="mt-2.5 block h-[52px] w-full rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Cancelar</button>
+      </Hoja>
+    )
+  }
+
   if (!editando) {
     return (
       <Hoja onClose={onClose}>
         <div className="mt-3.5 flex items-center justify-between">
           <h2 className="m-0 font-display text-[22px] font-semibold">Venta de las {horaBogota(venta.ts)}</h2>
-          <div className="font-display text-[26px] font-semibold text-brand">{money(venta.total)}</div>
+          <div className={`font-display text-[26px] font-semibold ${venta.anulada ? 'text-ink2 line-through' : 'text-brand'}`}>{money(venta.anulada ? venta.totalAntes ?? 0 : venta.total)}</div>
         </div>
         <div className="mt-0.5 text-[13px] font-bold text-ink2">{tituloDia(venta.fecha, hoyBogota())} · {sede === 'gacha' ? 'Gacha' : 'Principal'} · {venta.autor}</div>
         <div className="mt-2.5">
@@ -248,12 +311,16 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
           ))}
         </div>
         <div className="mt-2 text-sm font-extrabold">Pago: {venta.fiado ? `Fiado a ${venta.fiado.nombre} ${venta.fiado.pagada ? '(ya pagó)' : '(sin pagar)'}` : textoPago(venta.pagos)}</div>
-        {venta.corregida && <div className="mt-2.5 rounded-[14px] bg-warn-bg px-3 py-2.5 text-[13px] font-bold leading-[1.35] text-warn">Corregida. Motivo: {venta.motivo}</div>}
+        {venta.anulada && <div className="mt-2.5 rounded-[14px] bg-err-bg px-3 py-2.5 text-[13px] font-extrabold leading-[1.35] text-err-dark">Venta eliminada: ya no cuenta en el dinero ni en el stock. Motivo: {venta.motivo}</div>}
+        {venta.corregida && !venta.anulada && <div className="mt-2.5 rounded-[14px] bg-warn-bg px-3 py-2.5 text-[13px] font-bold leading-[1.35] text-warn">Corregida. Motivo: {venta.motivo}</div>}
         {venta.local && <EstadoEnvio estado={venta.local} error={venta.error} enLinea={enLinea} onReintentar={() => reintentar(venta.localId)} />}
-        {venta.fiado?.pagada ? (
-          <div className="mt-3 rounded-[14px] bg-bg px-3 py-2.5 text-[13px] font-bold text-ink2">Esta deuda ya está pagada: la venta no se puede corregir.</div>
+        {venta.anulada ? null : venta.fiado?.pagada ? (
+          <div className="mt-3 rounded-[14px] bg-bg px-3 py-2.5 text-[13px] font-bold text-ink2">Esta deuda ya está pagada: la venta no se puede corregir ni eliminar.</div>
         ) : (
-          <button onClick={() => setEditando(true)} className="mt-4 block h-14 w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white">Corregir esta venta</button>
+          <>
+            <button onClick={() => setEditando(true)} className="mt-4 block h-14 w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white">Corregir esta venta</button>
+            <button onClick={() => { setRazon(null); setOtro(''); setEliminando(true) }} className="mt-2.5 block h-[52px] w-full rounded-[20px] border-2 border-[#C0392B] bg-white text-base font-extrabold text-[#C0392B]">Eliminar esta venta</button>
+          </>
         )}
         <button onClick={onClose} className="mt-2.5 block h-[52px] w-full rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Cerrar</button>
       </Hoja>

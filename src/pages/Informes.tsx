@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { categoria, quincena } from '../lib/gastos'
 import { fechaBogota, fechaCorta, finDeMes, horaBogota, hoyBogota, nombreMes, sumarDias, diasEntre } from '../lib/fechas'
 import { money } from '../lib/formato'
-import { resumir, serieDiaria, porSabor, type Reporte } from '../lib/reporte'
+import { esEliminacion, resumir, serieDiaria, porSabor, type Reporte } from '../lib/reporte'
 import { etiquetasSabores } from '../lib/sabores'
 import { useEnLinea } from '../lib/useEnLinea'
 
@@ -257,8 +257,8 @@ function VistaInforme({ i, onDescargar, onRegenerar, generando, enLinea }: { i: 
 
       <Titulo c="Auditoría" />
       <div className="mt-2.5 rounded-card bg-white px-4 py-3.5">
-        <Sub c="Ventas corregidas" n={au.correcciones_venta.length} vacio="Ninguna." />
-        {au.correcciones_venta.map((c) => <Item key={c.id}>{cuandoTs(c.cuando)} · {nomSede(c.sede)} · {usuario(c.por)}: {money(c.antes.total)} ({lineas(c.antes)}) → {money(c.despues.total)} ({lineas(c.despues)}). Motivo: {c.motivo}</Item>)}
+        <Sub c="Ventas corregidas o eliminadas" n={au.correcciones_venta.length} vacio="Ninguna." />
+        {au.correcciones_venta.map((c) => <Item key={c.id}>{cuandoTs(c.cuando)} · {nomSede(c.sede)} · {usuario(c.por)}: {esEliminacion(c) ? `VENTA ELIMINADA (era ${money(c.antes.total)}: ${lineas(c.antes)})${c.antes.deuda_cancelada?.length ? `; se canceló la deuda de ${c.antes.deuda_cancelada.map((d) => d.nombre).join(', ')}` : ''}` : `${money(c.antes.total)} (${lineas(c.antes)}) → ${money(c.despues.total)} (${lineas(c.despues)})`}. Motivo: {c.motivo}</Item>)}
         <Sub c="Gastos editados o anulados" n={au.cambios_gasto.length} vacio={sinReg ? 'Sin registro (anterior a la nueva etapa).' : 'Ninguno.'} />
         {au.cambios_gasto.map((c) => <Item key={c.id}>{cuandoTs(c.cuando)} · {c.tipo === 'anulacion' ? 'Anulado' : 'Editado'} "{c.concepto}" ({nomSede(c.sede)}) por {usuario(c.por)}: {c.tipo === 'anulacion' ? money(c.antes.monto) : `${money(c.antes.monto)} → ${money(c.despues?.monto ?? 0)}`}. Motivo: {c.motivo}</Item>)}
         <Sub c="Ajustes de inventario" n={au.ajustes_inventario.length} vacio="Ninguno." />

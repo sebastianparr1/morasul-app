@@ -12,7 +12,10 @@ export interface DiaSede {
 export interface EfectivoSede { ventas_efectivo: number; deudas_efectivo: number; gastos_efectivo: number; esperado: number; digital: number }
 export interface GastoR { id: string; fecha: string; sede: Sede; categoria: string; concepto: string; monto: number; origen: 'efectivo' | 'nequi'; por: string | null; editado: boolean }
 export interface Linea { flavor_id: string; quantity: number; unit_price: number }
-export interface Snapshot { total: number; efectivo: number; nequi: number; llave: number; lineas: Linea[] }
+export interface Snapshot { total: number; efectivo: number; nequi: number; llave: number; lineas: Linea[]; anulada?: boolean; deuda_cancelada?: { nombre: string; monto: number }[] }
+
+/** Una venta eliminada queda con total 0 y sin helados (anular_venta); el registro conserva cómo era */
+export const esEliminacion = (c: { despues: Snapshot }) => c.despues.anulada === true || (Number(c.despues.total) === 0 && c.despues.lineas.length === 0)
 
 export interface Reporte {
   periodo: { desde: string; hasta: string }

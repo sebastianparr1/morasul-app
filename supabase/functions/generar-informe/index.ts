@@ -200,9 +200,15 @@ async function construirPdf(d: any, meta: { automatico: boolean; generado: strin
   titulo('Auditoria')
   const au = d.auditoria
   const resumenLineas = (j: any) => ((j?.lineas ?? []) as any[]).map((l) => `${l.quantity} ${lab[l.flavor_id] ?? 'Sabor'}`).join(', ') || '-'
-  sub('Ventas corregidas')
+  sub('Ventas corregidas o eliminadas')
   if (au.correcciones_venta.length === 0) parrafo('Ninguna.', 9, gris)
-  for (const c of au.correcciones_venta) parrafo(`${bogota(c.cuando)} - ${nom(c.sede)} - ${usuario(c.por)}: ${money(c.antes.total)} (${resumenLineas(c.antes)}) -> ${money(c.despues.total)} (${resumenLineas(c.despues)}). Motivo: ${c.motivo}`, 9)
+  for (const c of au.correcciones_venta) {
+    const eliminada = c.despues?.anulada === true || (Number(c.despues?.total) === 0 && ((c.despues?.lineas ?? []).length === 0))
+    const deuda = (c.antes?.deuda_cancelada ?? []).map((d: any) => d.nombre).join(', ')
+    parrafo(eliminada
+      ? `${bogota(c.cuando)} - ${nom(c.sede)} - ${usuario(c.por)}: VENTA ELIMINADA (era ${money(c.antes.total)}: ${resumenLineas(c.antes)})${deuda ? `; se cancelo la deuda de ${deuda}` : ''}. Motivo: ${c.motivo}`
+      : `${bogota(c.cuando)} - ${nom(c.sede)} - ${usuario(c.por)}: ${money(c.antes.total)} (${resumenLineas(c.antes)}) -> ${money(c.despues.total)} (${resumenLineas(c.despues)}). Motivo: ${c.motivo}`, 9)
+  }
   sub('Gastos editados o anulados')
   if (au.cambios_gasto.length === 0) parrafo(sinReg ? 'Sin registro (anterior a la nueva etapa).' : 'Ninguno.', 9, gris)
   for (const c of au.cambios_gasto) parrafo(`${bogota(c.cuando)} - ${c.tipo === 'anulacion' ? 'Anulado' : 'Editado'} "${c.concepto}" (${nom(c.sede)}) por ${usuario(c.por)}: ${c.tipo === 'anulacion' ? money(c.antes.monto) : `${money(c.antes.monto)} -> ${money(c.despues.monto)}`}. Motivo: ${c.motivo}`, 9)

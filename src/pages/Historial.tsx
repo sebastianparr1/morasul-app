@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useSabores, useStock } from '../lib/datos'
 import { fechaBogota, fechaCorta, horaBogota, hoyBogota, sumarDias } from '../lib/fechas'
 import { money } from '../lib/formato'
-import { useReporte } from '../lib/reporte'
+import { esEliminacion, useReporte } from '../lib/reporte'
 import { useEnLinea } from '../lib/useEnLinea'
 import { Cerrar, Hoja } from '../components/Hoja'
 import Estado from '../components/Estado'
@@ -173,8 +173,8 @@ export default function Historial() {
           {cor.isError && <div className="mt-3 rounded-[18px] bg-err-bg px-3.5 py-3 text-sm font-extrabold text-err-dark">No se pudo cargar: {(cor.error as Error).message}</div>}
           {au && (
             <>
-              <Bloque t="Ventas corregidas" n={au.correcciones_venta.length} vacio="Ninguna en este rango.">
-                {[...au.correcciones_venta].reverse().map((c) => <Tarjeta key={c.id}><b className="text-ink">{cuando(c.cuando)} · {nomSede(c.sede)} · {usuario(c.por)}</b><br />{money(c.antes.total)} ({lineas(c.antes)}) → {money(c.despues.total)} ({lineas(c.despues)})<br />Motivo: {c.motivo}</Tarjeta>)}
+              <Bloque t="Ventas corregidas o eliminadas" n={au.correcciones_venta.length} vacio="Ninguna en este rango.">
+                {[...au.correcciones_venta].reverse().map((c) => <Tarjeta key={c.id}><b className="text-ink">{cuando(c.cuando)} · {nomSede(c.sede)} · {usuario(c.por)}</b><br />{esEliminacion(c) ? <><b className="text-[#8C1D18]">Venta eliminada</b>: era {money(c.antes.total)} ({lineas(c.antes)}){c.antes.deuda_cancelada?.length ? `. Se canceló la deuda de ${c.antes.deuda_cancelada.map((d) => d.nombre).join(', ')}` : ''}</> : <>{money(c.antes.total)} ({lineas(c.antes)}) → {money(c.despues.total)} ({lineas(c.despues)})</>}<br />Motivo: {c.motivo}</Tarjeta>)}
               </Bloque>
               <Bloque t="Gastos editados o anulados" n={au.cambios_gasto.length} vacio={cor.data?.gastos_registro.sin_registro ? 'Sin registro de gastos en estas fechas (anterior a la nueva etapa).' : 'Ninguno en este rango.'}>
                 {[...au.cambios_gasto].reverse().map((c) => <Tarjeta key={c.id}><b className="text-ink">{cuando(c.cuando)} · {c.tipo === 'anulacion' ? 'Anulado' : 'Editado'} · {nomSede(c.sede)} · {usuario(c.por)}</b><br />“{c.concepto}”: {c.tipo === 'anulacion' ? money(c.antes.monto) : `${money(c.antes.monto)} → ${money(c.despues?.monto ?? 0)}`}<br />Motivo: {c.motivo}</Tarjeta>)}

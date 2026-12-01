@@ -30,6 +30,15 @@ export interface ItemCorreccion extends BaseVenta {
   ventaId: string // UUID del celular de la venta, o id de la orden si ya estaba en el servidor
   motivo: string
 }
+/** Eliminar una venta = anularla con registro (anular_venta): deja de contar y queda anotada con el motivo. Funciona sin señal. */
+export interface ItemAnulacion extends Comun {
+  tipo: 'anulacion'
+  sede: Sede
+  ventaId: string // UUID del celular de la venta, o id de la orden si ya estaba en el servidor
+  motivo: string
+  total: number
+  lineas: LineaVenta[]
+}
 /** Gacha confirma lo recibido de un envío. Funciona sin señal; una diferencia no bloquea. */
 export interface LineaEnvio { flavor_id: string; label: string; enviado: number; recibido: number }
 export interface ItemConfirmacion extends Comun {
@@ -72,7 +81,7 @@ export interface ItemConteo extends Comun {
   modo: 'viernes' | 'inicial'
   lineas: LineaConteo[]
 }
-export type ItemCola = ItemVenta | ItemCorreccion | ItemConfirmacion | ItemPedido | ItemGasto | ItemPagoDeuda | ItemConteo
+export type ItemCola = ItemVenta | ItemCorreccion | ItemAnulacion | ItemConfirmacion | ItemPedido | ItemGasto | ItemPagoDeuda | ItemConteo
 
 interface Snap { items: ItemCola[]; cargada: boolean; sincronizando: boolean }
 
@@ -160,6 +169,8 @@ async function enviar(i: ItemCola): Promise<'red' | { ok: true } | { ok: false; 
           p_correccion_id: i.id, p_venta_id: i.ventaId, p_lines: lineas,
           p_cash: i.pagos.efectivo, p_nequi: i.pagos.nequi, p_llave: i.pagos.llave, p_motivo: i.motivo, p_cuando: new Date(i.creado).toISOString(),
         })
+    } else if (i.tipo === 'anulacion') {
+      res = await supabase.rpc('anular_venta', { p_anulacion_id: i.id, p_venta_id: i.ventaId, p_motivo: i.motivo, p_cuando: new Date(i.creado).toISOString() })
     } else if (i.tipo === 'confirmacion') {
       const dif = i.lineas.filter((l) => l.recibido !== l.enviado)
       res = await supabase.rpc('confirmar_envio', {
@@ -235,7 +246,7 @@ export async function sincronizar() {
         .filter((i) => i.usuarioId === uid && i.estado === 'por_enviar')
         .sort((a, b) => a.creado - b.creado)[0]
       if (!sig) break
-      if (sig.tipo === 'correccion') {
+      if (sig.tipo === 'correccion' || sig.tipo === 'anulacion') {
         const venta = items.find((x) => x.id === sig.ventaId)
         if (venta?.estado === 'error') {
           cambiar(sig.id, { estado: 'error', error: 'La venta original no se pudo enviar.' })
