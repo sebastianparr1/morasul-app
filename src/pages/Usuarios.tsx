@@ -22,7 +22,10 @@ const sedeTexto = (r: Rol) => (sedesDe(r).length === 2 ? 'Ambas sedes' : sedesDe
 const etiqueta = (s: Seccion) => NOMBRE_NAV[s] ?? CATALOGO[s]?.titulo ?? s
 const sugerir = (nombre: string) => nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).slice(0, 2).join('.')
 
-interface Fila { user_id: string; username: string; full_name: string; rol: Rol; ocultas: Set<string> }
+/** `ocultas` es una LISTA (no un Set): la caché de consultas se guarda en el celular como JSON y un Set no sobrevive a eso (queda {}). */
+interface Fila { user_id: string; username: string; full_name: string; rol: Rol; ocultas: string[] }
+/** Por si en el celular quedó una caché con otro formato: solo una lista cuenta como lista de pestañas ocultas */
+const estaOculta = (u: Fila, tecla: string) => Array.isArray(u.ocultas) && u.ocultas.includes(tecla)
 
 async function mensajeError(e: unknown): Promise<string> {
   try { const j = await (e as { context?: Response }).context?.json?.(); if (j?.error) return String(j.error) } catch { /* sin cuerpo */ }
@@ -51,7 +54,7 @@ export default function Usuarios() {
       return (p.data ?? []).map((x): Fila => ({
         user_id: x.user_id, username: x.username, full_name: x.full_name,
         rol: (r.data?.find((y) => y.user_id === x.user_id)?.role ?? 'seller') as Rol,
-        ocultas: new Set((t.data ?? []).filter((y) => y.user_id === x.user_id && y.enabled === false).map((y) => y.tab_key)),
+        ocultas: (t.data ?? []).filter((y) => y.user_id === x.user_id && y.enabled === false).map((y) => y.tab_key),
       }))
     },
   })
@@ -60,8 +63,8 @@ export default function Usuarios() {
   const yo = sel?.user_id === perfil?.userId
 
   const secciones = (rol: Rol) => [...new Set<Seccion>([...NAV_BASE[rol], ...MAS[rol]])]
-  const personalizado = (u: Fila) => secciones(u.rol).some((s) => u.ocultas.has(CLAVE_TAB[s] ?? ''))
-  const cuantas = (u: Fila) => secciones(u.rol).filter((s) => !u.ocultas.has(CLAVE_TAB[s] ?? '') || s === 'panel').length
+  const personalizado = (u: Fila) => secciones(u.rol).some((s) => estaOculta(u, CLAVE_TAB[s] ?? ''))
+  const cuantas = (u: Fila) => secciones(u.rol).filter((s) => !estaOculta(u, CLAVE_TAB[s] ?? '') || s === 'panel').length
 
   async function cambiarRol(u: Fila, rol: Rol) {
     if (u.rol === rol) return
@@ -77,7 +80,7 @@ export default function Usuarios() {
     if (s === 'panel') { aviso('El Panel lo ve todo el mundo'); return }
     if (u.rol === 'observer') { aviso('El Observador solo ve el Panel'); return }
     if (u.user_id === perfil?.userId && s === 'usuarios') { aviso('No te quites Usuarios: te quedarías sin poder arreglarlo'); return }
-    const oculta = u.ocultas.has(k)
+    const oculta = estaOculta(u, k)
     const { error } = oculta
       ? await supabase.from('user_tab_permissions').delete().eq('user_id', u.user_id).eq('tab_key', k)
       : await supabase.from('user_tab_permissions').upsert({ user_id: u.user_id, tab_key: k, enabled: false }, { onConflict: 'user_id,tab_key' })
@@ -136,7 +139,7 @@ export default function Usuarios() {
           <div className="mt-3.5 text-[13px] font-extrabold text-ink2">Pestañas que ve</div>
           <div className="mt-2 rounded-[20px] bg-bg px-3.5 py-1">
             {secciones(sel.rol).map((s) => {
-              const on = s === 'panel' || !sel.ocultas.has(CLAVE_TAB[s] ?? '')
+              const on = s === 'panel' || !estaOculta(sel, CLAVE_TAB[s] ?? '')
               const bloqueada = sel.rol === 'observer' || s === 'panel'
               return (
                 <button key={s} onClick={() => alternar(sel, s)} disabled={!enLinea} className={`flex min-h-[52px] w-full items-center justify-between border-t border-[#D8DCE8] py-2 text-left first:border-t-0 ${bloqueada ? 'opacity-50' : ''}`}>

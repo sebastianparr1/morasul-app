@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'autoUpdate', // el service worker nuevo se activa solo (skipWaiting + clientsClaim)
+      injectRegister: false, // lo registra src/components/AvisoActualizacion.tsx, que además avisa "Hay una versión nueva"
       includeAssets: ['logo.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Morasul Cream',
@@ -25,7 +26,7 @@ export default defineConfig({
           { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,png,svg}'], cleanupOutdatedCaches: true },
+      workbox: { navigateFallback: '/index.html', globPatterns: ['**/*.{js,css,html,png,svg}'], cleanupOutdatedCaches: true, skipWaiting: true, clientsClaim: true },
     }),
   ],
 })

@@ -12,3 +12,12 @@ Las sedes tienen señal pobre. Diseño de cada estado en `design/Estados.dc.html
 - Conflictos: si dos celulares venden lo último, gana el orden de llegada; el stock negativo se muestra como alerta al admin, no bloquea la venta ya hecha.
 - Corregir una venta sin señal: se encola igual y se aplica al sincronizar.
 - Informes, métricas, usuarios y recaudo requieren conexión (mostrar el estado "Sin conexión").
+
+## Caché de consultas guardada en el celular (regla, 2-dic-2026)
+- TanStack Query guarda su caché en `localStorage` (clave `morasul-cache`) como **JSON**. Un `Set`, `Map` o `Date` que devuelva un `queryFn` NO sobrevive: un `Set` queda como `{}` y `.has` revienta al reabrir la app. Un `queryFn` solo devuelve JSON simple (listas, objetos, números, textos); los `Set`/`Map` se arman al leer, con `useMemo`.
+- Si cambia la FORMA de lo que guarda una consulta, se sube `VERSION_CACHE` en `src/main.tsx` (hoy `'v2'`): las cachés guardadas con otro número se descartan solas al abrir la app.
+- Pasó con `Usuarios` (`ocultas: Set`): "Esta pantalla tuvo un problema — e.ocultas.has is not a function" al reabrir la pantalla.
+
+## Versión nueva de la app (PWA)
+- El service worker nuevo se activa solo (`skipWaiting` + `clientsClaim`); `src/components/AvisoActualizacion.tsx` lo registra, busca versiones nuevas al abrir, al volver a la app, al recuperar señal y cada 30 min, y muestra "Hay una versión nueva" con **Actualizar** (recarga) y **Después**. Nunca recarga sola.
+- Una app instalada con una versión anterior a esta (sin aviso) se actualiza sola en segundo plano y toma el código nuevo la próxima vez que se abre o se recarga; el aviso solo aparece desde esta versión en adelante.
