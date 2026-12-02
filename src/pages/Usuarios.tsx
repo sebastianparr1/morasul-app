@@ -23,7 +23,7 @@ const etiqueta = (s: Seccion) => NOMBRE_NAV[s] ?? CATALOGO[s]?.titulo ?? s
 const sugerir = (nombre: string) => nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim().split(/\s+/).slice(0, 2).join('.')
 
 /** `ocultas` es una LISTA (no un Set): la caché de consultas se guarda en el celular como JSON y un Set no sobrevive a eso (queda {}). */
-interface Fila { user_id: string; username: string; full_name: string; rol: Rol; ocultas: string[] }
+interface Fila { user_id: string; username: string; full_name: string; rol: Rol; ocultas: string[]; /** sin acceso (desactivado) pero con su historial intacto */ desactivado?: boolean }
 /** Por si en el celular quedó una caché con otro formato: solo una lista cuenta como lista de pestañas ocultas */
 const estaOculta = (u: Fila, tecla: string) => Array.isArray(u.ocultas) && u.ocultas.includes(tecla)
 
@@ -39,6 +39,8 @@ export default function Usuarios() {
   const [selId, setSelId] = useState<string | null>(null)
   const [nuevo, setNuevo] = useState(false)
   const [clave, setClave] = useState<string | null>(null) // user_id cuya clave se cambia
+  const [eliminar, setEliminar] = useState<string | null>(null) // user_id que se está por eliminar
+  const [trabajando, setTrabajando] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const aviso = (t: string) => { setMsg(t); setTimeout(() => setMsg(null), 2600) }
 
@@ -51,8 +53,11 @@ export default function Usuarios() {
         supabase.from('user_tab_permissions').select('user_id, tab_key, enabled'),
       ])
       if (p.error || r.error || t.error) throw new Error((p.error ?? r.error ?? t.error)!.message)
+      const estados = await supabase.functions.invoke('gestionar-usuarios', { body: { accion: 'listar' } })
+        .then((x) => (x.error ? null : ((x.data as { usuarios?: { user_id: string; desactivado: boolean }[] })?.usuarios ?? null))).catch(() => null)
+      const apagados = new Set((estados ?? []).filter((x) => x.desactivado).map((x) => x.user_id)) // solo aquí dentro: lo que se guarda es un boolean por usuario
       return (p.data ?? []).map((x): Fila => ({
-        user_id: x.user_id, username: x.username, full_name: x.full_name,
+        user_id: x.user_id, username: x.username, full_name: x.full_name, desactivado: apagados.has(x.user_id),
         rol: (r.data?.find((y) => y.user_id === x.user_id)?.role ?? 'seller') as Rol,
         ocultas: (t.data ?? []).filter((y) => y.user_id === x.user_id && y.enabled === false).map((y) => y.tab_key),
       }))
@@ -65,6 +70,17 @@ export default function Usuarios() {
   const secciones = (rol: Rol) => [...new Set<Seccion>([...NAV_BASE[rol], ...MAS[rol]])]
   const personalizado = (u: Fila) => secciones(u.rol).some((s) => estaOculta(u, CLAVE_TAB[s] ?? ''))
   const cuantas = (u: Fila) => secciones(u.rol).filter((s) => !estaOculta(u, CLAVE_TAB[s] ?? '') || s === 'panel').length
+
+  /** Desactivar o reactivar el acceso: no toca el historial. */
+  async function cambiarAcceso(u: Fila, accion: 'desactivar' | 'reactivar') {
+    setTrabajando(true)
+    const { error } = await supabase.functions.invoke('gestionar-usuarios', { body: { accion, user_id: u.user_id } })
+    setTrabajando(false)
+    if (error) { aviso(await mensajeError(error)); return false }
+    void qc.invalidateQueries({ queryKey: ['usuarios'] }) // sin esperar: la hoja se cierra al instante
+    aviso(accion === 'desactivar' ? `${u.full_name.trim()} ya no puede entrar. Su historial se conserva.` : `${u.full_name.trim()} puede volver a entrar.`)
+    return true
+  }
 
   async function cambiarRol(u: Fila, rol: Rol) {
     if (u.rol === rol) return
@@ -102,7 +118,7 @@ export default function Usuarios() {
       {filas.map((u) => {
         const r = ROLES[u.rol]
         return (
-          <button key={u.user_id} onClick={() => setSelId(u.user_id)} className="mt-2.5 flex w-full items-center gap-3 rounded-[22px] bg-white p-3.5 text-left">
+          <button key={u.user_id} onClick={() => setSelId(u.user_id)} className={`mt-2.5 flex w-full items-center gap-3 rounded-[22px] bg-white p-3.5 text-left ${u.desactivado ? 'opacity-70' : ''}`}>
             <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl font-display text-[22px] font-semibold" style={{ background: r.bg, color: r.fg }}>{u.full_name.trim().charAt(0).toUpperCase()}</div>
             <div className="min-w-0 flex-1">
               <div className="font-display text-[17px] font-semibold leading-[1.15]">{u.full_name.trim()}</div>
@@ -111,6 +127,7 @@ export default function Usuarios() {
                 <span className="rounded-full px-2.5 py-0.5 text-[13px] font-extrabold" style={{ background: r.bg, color: r.fg }}>{r.label}</span>
                 {personalizado(u) && <span className="rounded-full bg-[#FFF1D6] px-2.5 py-0.5 text-[13px] font-extrabold text-[#7A4A00]">Personalizado</span>}
                 {u.user_id === perfil?.userId && <span className="rounded-full bg-[#E8E4F6] px-2.5 py-0.5 text-[13px] font-extrabold text-brand">Tú</span>}
+                {u.desactivado && <span className="rounded-full bg-err-bg px-2.5 py-0.5 text-[13px] font-extrabold text-err-dark">Desactivado</span>}
               </div>
             </div>
             <div className="text-right font-display text-[13px] font-semibold text-ink2">{cuantas(u)}<div className="font-sans text-[13px] font-bold">pestañas</div></div>
@@ -153,11 +170,19 @@ export default function Usuarios() {
 
           {!yo && <button onClick={() => setClave(sel.user_id)} disabled={!enLinea} className="mt-3.5 h-[52px] w-full rounded-2xl border-2 border-brand bg-white text-[15px] font-extrabold text-brand disabled:opacity-50">Cambiar la contraseña de {sel.full_name.trim()}</button>}
           {yo && <div className="mt-3.5 rounded-2xl bg-bg px-3.5 py-3 text-[13px] font-bold text-ink2">Tu propia contraseña la cambias en Más &gt; Cambiar mi contraseña.</div>}
+          {sel.desactivado && <div className="mt-3.5 rounded-2xl bg-err-bg px-3.5 py-3 text-[13px] font-extrabold leading-[1.4] text-err-dark">Acceso desactivado: {sel.full_name.trim()} no puede entrar. Lo que registró sigue en el historial.</div>}
+          {!yo && (
+            <>
+              <button onClick={() => void cambiarAcceso(sel, sel.desactivado ? 'reactivar' : 'desactivar')} disabled={!enLinea || trabajando} className="mt-2.5 h-[52px] w-full rounded-2xl border-2 border-brand bg-white text-[15px] font-extrabold text-brand disabled:opacity-50">{sel.desactivado ? 'Reactivar su acceso' : 'Desactivar su acceso'}</button>
+              <button onClick={() => setEliminar(sel.user_id)} disabled={!enLinea} className="mt-2.5 h-[52px] w-full rounded-2xl border-2 border-[#C0392B] bg-white text-[15px] font-extrabold text-[#C0392B] disabled:opacity-50">Eliminar este usuario</button>
+            </>
+          )}
           <button onClick={() => setSelId(null)} className="mt-3 h-14 w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white">Listo</button>
         </Hoja>
       )}
 
       {nuevo && <NuevoUsuario onClose={() => setNuevo(false)} onCreado={async (n) => { setNuevo(false); await qc.invalidateQueries({ queryKey: ['usuarios'] }); aviso(`Usuario creado: ${n}`) }} />}
+      {eliminar && (() => { const u = filas.find((x) => x.user_id === eliminar); return u ? <EliminarUsuario key={u.user_id} u={u} onClose={() => setEliminar(null)} onDesactivar={async () => { if (await cambiarAcceso(u, 'desactivar')) { setEliminar(null); setSelId(null) } }} onEliminado={async () => { setEliminar(null); setSelId(null); void qc.invalidateQueries({ queryKey: ['usuarios'] }); aviso(`${u.full_name.trim()} fue eliminado.`) }} /> : null })()}
       {clave && <ClaveOtro userId={clave} nombre={filas.find((u) => u.user_id === clave)?.full_name.trim() ?? ''} onClose={() => setClave(null)} onListo={() => { setClave(null); aviso('Contraseña cambiada. Dásela en persona.') }} />}
       {msg && <div className="fixed bottom-28 left-4 right-4 z-40 mx-auto max-w-[448px] rounded-2xl bg-[#2B2152] px-4 py-3 text-center text-[13px] font-extrabold text-white">{msg}</div>}
     </div>
@@ -176,10 +201,16 @@ function NuevoUsuario({ onClose, onCreado }: { onClose: () => void; onCreado: (n
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const user = tocoUsuario ? usuario : sugerir(nombre)
-  const listo = nombre.trim().length > 1 && /^[a-z0-9._-]{3,30}$/.test(user) && clave.length >= 8 && !enviando
+  const faltas = [
+    nombre.trim().length > 1 ? null : 'escribe el nombre',
+    /^[a-z0-9._-]{3,30}$/.test(user) ? null : 'el nombre de usuario necesita de 3 a 30 letras minúsculas, números, punto o guion',
+    clave.length >= 8 ? null : `la contraseña necesita 8 o más caracteres (llevas ${clave.length})`,
+  ].filter((x): x is string => !!x)
+  const listo = faltas.length === 0 && !enviando
 
   async function crear() {
-    if (!listo) return
+    if (faltas.length > 0) { setError('Para crear el usuario: ' + faltas.join('; ') + '.'); return }
+    if (enviando) return
     setEnviando(true); setError(null)
     const { error: e } = await supabase.functions.invoke('gestionar-usuarios', { body: { accion: 'crear', username: user, nombre: nombre.trim(), rol, clave } })
     setEnviando(false)
@@ -193,7 +224,7 @@ function NuevoUsuario({ onClose, onCreado }: { onClose: () => void; onCreado: (n
       <div className="mt-3 text-[13px] font-extrabold text-ink2">Nombre</div>
       <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Julián" maxLength={60} className={input} />
       <div className="mt-3 text-[13px] font-extrabold text-ink2">Nombre de usuario (para entrar)</div>
-      <input value={user} onChange={(e) => { setToco(true); setUsuario(e.target.value.toLowerCase().replace(/\s/g, '')) }} autoCapitalize="none" autoCorrect="off" placeholder="nombre.apellido" maxLength={30} className={input} />
+      <input value={user} onChange={(e) => { setToco(true); setUsuario(e.target.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9._-]/g, '')) }} autoCapitalize="none" autoCorrect="off" placeholder="nombre.apellido" maxLength={30} className={input} />
       <div className="mt-3 text-[13px] font-extrabold text-ink2">Rol</div>
       <div className="mt-2 flex flex-wrap gap-2">
         {ORDEN.map((k) => <button key={k} onClick={() => setRol(k)} className="h-11 rounded-full px-4 text-sm font-extrabold" style={{ background: rol === k ? ROLES[k].bg : '#E8E4F6', color: rol === k ? ROLES[k].fg : '#4A388E' }}>{ROLES[k].label}</button>)}
@@ -204,11 +235,11 @@ function NuevoUsuario({ onClose, onCreado }: { onClose: () => void; onCreado: (n
         <input type={ver ? 'text' : 'password'} value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" className={`${input} pr-[76px]`} />
         <button type="button" onClick={() => setVer(!ver)} className="absolute right-1 top-[7px] flex h-11 items-center px-3 text-sm font-extrabold text-brand">{ver ? 'Ocultar' : 'Ver'}</button>
       </div>
-      <div className="mt-1.5 text-[13px] font-bold text-ink2">Se la das tú en persona; luego cada quien la cambia en Más.</div>
+      <div className="mt-1.5 text-[13px] font-bold" style={{ color: clave.length >= 8 ? '#2F5A12' : '#5B5280' }}>{clave.length >= 8 ? `${clave.length} caracteres: está bien.` : `${clave.length} de 8 caracteres como mínimo.`} Se la das tú en persona; luego cada quien la cambia en Más.</div>
       {error && <div className="mt-2.5 rounded-2xl bg-err-bg px-3.5 py-2.5 text-[13px] font-extrabold text-err-dark">{error}</div>}
       <div className="mt-3.5 flex gap-2.5">
         <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
-        <button onClick={crear} disabled={!listo} className="h-[54px] flex-[2] rounded-[18px] bg-brand text-base font-extrabold text-white disabled:bg-[#B8B2D0]">{enviando ? 'Creando…' : 'Crear usuario'}</button>
+        <button onClick={crear} disabled={enviando} className={`h-[54px] flex-[2] rounded-[18px] text-base font-extrabold text-white ${listo ? 'bg-brand' : 'bg-[#8E86B5]'}`}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
       </div>
     </Hoja>
   )
@@ -240,6 +271,37 @@ function ClaveOtro({ userId, nombre, onClose, onListo }: { userId: string; nombr
       <div className="mt-3.5 flex gap-2.5">
         <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
         <button onClick={guardar} disabled={clave.length < 8 || enviando} className="h-[54px] flex-[2] rounded-[18px] bg-brand text-base font-extrabold text-white disabled:bg-[#B8B2D0]">{enviando ? 'Guardando…' : 'Cambiar contraseña'}</button>
+      </div>
+    </Hoja>
+  )
+}
+
+/** Eliminar: solo si no tiene movimientos. Si los tiene, la base no borra nada y se ofrece desactivar su acceso. */
+function EliminarUsuario({ u, onClose, onDesactivar, onEliminado }: { u: Fila; onClose: () => void; onDesactivar: () => Promise<void>; onEliminado: () => Promise<void> }) {
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [conMovimientos, setConMovimientos] = useState(false)
+  async function eliminar() {
+    if (enviando) return
+    setEnviando(true); setError(null)
+    const { error: e } = await supabase.functions.invoke('gestionar-usuarios', { body: { accion: 'borrar', user_id: u.user_id } })
+    setEnviando(false)
+    if (!e) { await onEliminado(); return }
+    const cuerpo = await (e as { context?: Response }).context?.clone?.().json?.().catch(() => null)
+    setConMovimientos(cuerpo?.motivo === 'movimientos')
+    setError(await mensajeError(e))
+  }
+  return (
+    <Hoja onClose={onClose}>
+      <h2 className="mb-0 mt-3.5 font-display text-[22px] font-semibold">Eliminar a {u.full_name.trim()}</h2>
+      <div className="mt-2 text-[15px] font-bold leading-[1.45] text-ink2">
+        Se borra su usuario ({u.username}) y su acceso. No se puede deshacer. Solo se puede eliminar a alguien que <b className="text-ink">no haya registrado nada</b>: si ya hizo ventas, producción, gastos o envíos, eliminarlo borraría el historial, y lo correcto es desactivar su acceso.
+      </div>
+      {error && <div role="alert" className="mt-3 rounded-2xl bg-err-bg px-3.5 py-3 text-[13px] font-extrabold leading-[1.4] text-err-dark">{error}</div>}
+      {conMovimientos && <button onClick={() => void onDesactivar()} className="mt-3 h-14 w-full rounded-[20px] bg-brand text-[16px] font-extrabold text-white">Desactivar su acceso en vez de eliminar</button>}
+      <div className="mt-3.5 flex gap-2.5">
+        <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
+        {!conMovimientos && <button onClick={eliminar} disabled={enviando} className={`h-[54px] flex-[2] rounded-[18px] text-base font-extrabold text-white ${enviando ? 'bg-[#B8B2D0]' : 'bg-[#C0392B]'}`}>{enviando ? 'Eliminando…' : 'Eliminar usuario'}</button>}
       </div>
     </Hoja>
   )

@@ -1,9 +1,12 @@
 // Morasul Cream: Edge Function "gestionar-usuarios" (Fase 9).
-// Crear usuarios y cambiar la contraseña de cualquiera NUNCA se hace desde el celular: aquí, con la llave de servicio,
+// Crear usuarios, cambiar la contraseña de cualquiera, eliminar y desactivar NUNCA se hace desde el celular: aquí, con la llave de servicio,
 // y solo si quien llama es admin (se comprueba en la base con su propia sesión, no con lo que diga el cliente).
 // Cada persona cambia su propia contraseña desde la app con su sesión (auth.updateUser), sin pasar por aquí.
 //   { accion: 'crear', username, nombre, rol: 'admin'|'production'|'seller'|'observer', clave }
 //   { accion: 'cambiar_clave', user_id, clave }
+//   { accion: 'listar' }                 → quién está desactivado y su último acceso
+//   { accion: 'borrar', user_id }        → solo si NO tiene movimientos (ventas, producción, gastos...): si los tiene, no borra nada
+//   { accion: 'desactivar' | 'reactivar', user_id }  → quita o devuelve el acceso sin tocar el historial
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4'
 
 const CORS = {
@@ -13,6 +16,7 @@ const CORS = {
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
 const ROLES = ['admin', 'production', 'seller', 'observer']
 const DOMINIO = 'heladeria.local' // mismo dominio de los usuarios que ya existen (get_email_by_username)
+const SIN_FIN = '876000h' // ~100 años: así queda "desactivado" hasta que se reactive
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
@@ -68,6 +72,43 @@ Deno.serve(async (req) => {
       if (!existe) return json({ error: 'No existe ese usuario' }, 404)
       const { error } = await admin.auth.admin.updateUserById(id, { password: clave })
       if (error) return json({ error: error.message }, 400)
+      return json({ ok: true })
+    }
+
+    if (body.accion === 'listar') {
+      const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 })
+      if (error) return json({ error: error.message }, 500)
+      const ahora = Date.now()
+      return json({ usuarios: (data.users ?? []).map((u) => ({ user_id: u.id, desactivado: !!u.banned_until && new Date(u.banned_until).getTime() > ahora, ultimo_acceso: u.last_sign_in_at ?? null })) })
+    }
+
+    if (body.accion === 'borrar' || body.accion === 'desactivar' || body.accion === 'reactivar') {
+      const id = String(body.user_id ?? '')
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Usuario inválido' }, 400)
+      const { data: existe } = await admin.from('profiles').select('user_id').eq('user_id', id).maybeSingle()
+      if (!existe) return json({ error: 'No existe ese usuario' }, 404)
+      if (body.accion !== 'reactivar') {
+        if (id === user.id) return json({ error: body.accion === 'borrar' ? 'No puedes eliminarte a ti mismo' : 'No puedes desactivarte a ti mismo' }, 400)
+        // Siempre debe quedar al menos un admin
+        const { data: admins } = await admin.from('user_roles').select('user_id').eq('role', 'admin')
+        const esAdminElObjetivo = (admins ?? []).some((a) => a.user_id === id)
+        if (esAdminElObjetivo && (admins ?? []).length <= 1) return json({ error: 'Es el único admin: no se puede quitar' }, 400)
+      }
+
+      if (body.accion === 'borrar') {
+        const { data, error } = await admin.rpc('eliminar_usuario', { p_user: id })
+        if (error) return json({ error: 'No se pudo eliminar: ' + error.message }, 500)
+        if (data?.ok !== true) {
+          if (data?.motivo === 'movimientos') return json({ error: 'Ya tiene movimientos registrados (ventas, producción, gastos...). Eliminarlo borraría el historial; puedes desactivar su acceso.', motivo: 'movimientos' }, 409)
+          return json({ error: 'No se pudo eliminar (' + (data?.motivo ?? 'sin detalle') + ')' }, 400)
+        }
+        return json({ ok: true })
+      }
+
+      const desactivar = body.accion === 'desactivar'
+      const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: desactivar ? SIN_FIN : 'none' })
+      if (error) return json({ error: error.message }, 400)
+      if (desactivar) await admin.rpc('cerrar_sesiones_usuario', { p_user: id })
       return json({ ok: true })
     }
 
