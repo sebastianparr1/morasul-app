@@ -18,7 +18,8 @@ export default function Registrar({ verLotes }: { verLotes: () => void }) {
   const hoy = hoyBogota()
 
   const [sel, setSel] = useState<string | null>(null)
-  const [qty, setQty] = useState(12)
+  const [qty, setQty] = useState(1) // como en Ventas: empieza en 1 y cada toque suma 1
+  const [confirmando, setConfirmando] = useState(false)
   const [hecho, setHecho] = useState<Lote | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,8 +52,9 @@ export default function Registrar({ verLotes }: { verLotes: () => void }) {
         return
       }
       setHecho(data as Lote)
+      setConfirmando(false)
       intento.current = null
-      await Promise.all(['lotes', 'stock', 'produccion-ultima', 'proximo-lote'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+      void Promise.all(['lotes', 'stock', 'produccion-ultima', 'proximo-lote'].map((k) => qc.invalidateQueries({ queryKey: [k] }))) // en segundo plano: el botón se libera al instante
     } catch {
       setError('No hubo conexión. No se registró nada; intenta de nuevo.')
     } finally {
@@ -61,7 +63,7 @@ export default function Registrar({ verLotes }: { verLotes: () => void }) {
     }
   }
 
-  function otra() { setHecho(null); setSel(null); setQty(12); setCopiado(false) }
+  function otra() { setHecho(null); setSel(null); setQty(1); setCopiado(false) }
 
   async function copiar(t: string) {
     try { await navigator.clipboard.writeText(t); setCopiado(true) } catch { setCopiado(false) }
@@ -92,7 +94,7 @@ export default function Registrar({ verLotes }: { verLotes: () => void }) {
       <div className="mt-3 grid grid-cols-3 gap-2.5">
         {sabores.map((s) => (
           <button
-            key={s.id} onClick={() => { setSel(s.id); setError(null) }}
+            key={s.id} onClick={() => { if (sel === s.id) setQty((q) => q + 1); else { setSel(s.id); setQty(1) } setError(null) }}
             className="box-border flex min-h-[98px] flex-col items-center justify-center gap-1 rounded-[20px] px-2 py-2.5 text-center"
             style={{ background: s.bg, border: `3px solid ${sel === s.id ? s.dark : 'transparent'}` }}
           >
@@ -160,10 +162,26 @@ export default function Registrar({ verLotes }: { verLotes: () => void }) {
       <button onClick={verLotes} className="mt-3 block h-[50px] w-full rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Ver todos los lotes</button>
 
       <div className="fixed inset-x-0 bottom-[84px] z-10 rounded-t-[28px] bg-white px-4 pb-3 pt-3.5 shadow-[0_-4px_20px_rgba(43,33,82,0.1)] lg:bottom-0 lg:left-[250px]">
-        <button onClick={registrar} disabled={!puede} className={`h-[60px] w-full rounded-[20px] text-[17px] font-extrabold text-white ${puede ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>
+        <button onClick={() => { setError(null); setConfirmando(true) }} disabled={!puede} className={`h-[60px] w-full rounded-[20px] text-[17px] font-extrabold text-white ${puede ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>
           {guardando ? 'Registrando…' : sabor ? `Registrar ${qty} de ${sabor.label}` : 'Registrar producción'}
         </button>
       </div>
+
+      {confirmando && sabor && !hecho && (
+        <Hoja onClose={() => { if (!guardando) setConfirmando(false) }}>
+          <h2 className="mb-0 mt-3.5 font-display text-[22px] font-semibold">Confirmar producción</h2>
+          <div className="mt-2 rounded-[18px] bg-brand-soft px-3.5 py-3 text-[15px] font-bold leading-[1.45] text-[#3A2D70]">
+            Vas a registrar <b>{qty} {qty === 1 ? 'helado' : 'helados'}</b>: {qty} de {sabor.label}.
+          </div>
+          {codigo && <div className="mt-2.5 text-[13px] font-bold text-ink2">Lote <b className="text-ink">{codigo}</b> · suma {qty} al stock de Principal.</div>}
+          {!enLinea && <div className="mt-2.5 rounded-[14px] bg-warn-bg px-3 py-2.5 text-[13px] font-extrabold text-warn">Sin conexión: para registrar producción necesitas señal.</div>}
+          {error && <div role="alert" className="mt-2.5 rounded-[14px] bg-err-bg px-3 py-2.5 text-[13px] font-extrabold leading-[1.4] text-err-dark">{error}</div>}
+          <div className="mt-4 flex gap-2.5">
+            <button onClick={() => setConfirmando(false)} disabled={guardando} className="h-14 flex-1 rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Volver</button>
+            <button onClick={registrar} disabled={!puede} className={`h-14 flex-[2] rounded-[20px] text-[17px] font-extrabold text-white ${puede ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>{guardando ? 'Registrando…' : 'Confirmar'}</button>
+          </div>
+        </Hoja>
+      )}
 
       {hecho && (
         <Hoja onClose={otra}>

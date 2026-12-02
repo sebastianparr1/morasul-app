@@ -13,6 +13,8 @@ export interface Lote {
   motivo_retiro: string | null
   cantidad_retirada: number | null
   created_at: string
+  /** quién registró el lote (Producción solo puede eliminar los suyos) */
+  created_by: string | null
 }
 
 export function useLotes() {
@@ -22,7 +24,7 @@ export function useLotes() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('lotes')
-        .select('id, codigo, flavor_id, fecha_fabricacion, tanda, cantidad, fecha_vencimiento, estado, motivo_retiro, cantidad_retirada, created_at')
+        .select('id, codigo, flavor_id, fecha_fabricacion, tanda, cantidad, fecha_vencimiento, estado, motivo_retiro, cantidad_retirada, created_at, created_by')
         .order('fecha_fabricacion', { ascending: false }).order('created_at', { ascending: false }).limit(2000)
       if (error) throw new Error(error.message)
       return (data ?? []) as Lote[]

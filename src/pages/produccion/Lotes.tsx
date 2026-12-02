@@ -121,18 +121,28 @@ export default function Lotes({ inicial, aviso }: { inicial: Pestana; aviso: (t:
         <button onClick={() => setLimite((n) => n + PAGINA)} className="mt-3.5 block h-[54px] w-full rounded-[20px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Ver más lotes ({lista.length - limite})</button>
       )}
 
-      {detalle && perfil && <Detalle fila={detalle} hoy={hoy} dias={detalle.dias} esAdmin={perfil.rol === 'admin'} onClose={() => setSel(null)} aviso={aviso} />}
+      {detalle && perfil && <Detalle fila={detalle} hoy={hoy} dias={detalle.dias} esAdmin={perfil.rol === 'admin'} rol={perfil.rol} miId={perfil.userId} onClose={() => setSel(null)} aviso={aviso} />}
     </div>
   )
 }
 
-function Detalle({ fila, hoy, dias, esAdmin, onClose, aviso }: {
-  fila: { l: Lote; s: ReturnType<typeof useSabores>['todos'][number] | undefined }; hoy: string; dias: number; esAdmin: boolean; onClose: () => void; aviso: (t: string) => void
+const HORAS_PARA_ELIMINAR = 24 // igual que en la base (eliminar_lote)
+
+function Detalle({ fila, hoy, dias, esAdmin, rol, miId, onClose, aviso }: {
+  fila: { l: Lote; s: ReturnType<typeof useSabores>['todos'][number] | undefined }; hoy: string; dias: number; esAdmin: boolean; rol: string; miId: string; onClose: () => void; aviso: (t: string) => void
 }) {
   const { l, s } = fila
   const qc = useQueryClient()
   const enLinea = useEnLinea()
   const [retirando, setRetirando] = useState(false)
+  const [eliminando, setEliminando] = useState(false)
+  const [errEliminar, setErrEliminar] = useState<string | null>(null)
+  // Eliminar de verdad (sin rastro): admin, o Producción con SUS lotes, hasta 24 h. La base vuelve a comprobarlo todo.
+  const dentroDeLas24h = Date.now() - new Date(l.created_at).getTime() <= HORAS_PARA_ELIMINAR * 3600 * 1000
+  const esMio = l.created_by === miId
+  const puedeEliminar = dentroDeLas24h && (esAdmin || (rol === 'production' && esMio))
+  // Helados que se quitarán del stock: los que no se habían retirado ya
+  const quitar = l.estado === 'retirado' ? l.cantidad - (l.cantidad_retirada ?? 0) : l.cantidad
   const [cant, setCant] = useState(l.cantidad)
   const [motivo, setMotivo] = useState('')
   const [trabajando, setTrabajando] = useState(false)
@@ -147,6 +157,16 @@ function Detalle({ fila, hoy, dias, esAdmin, onClose, aviso }: {
     await Promise.all(['lotes', 'stock'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
     aviso('Lote retirado')
     onClose()
+  }
+
+  async function eliminar() {
+    setTrabajando(true); setErrEliminar(null)
+    const { error: e } = await supabase.rpc('eliminar_lote', { p_id: l.id })
+    setTrabajando(false)
+    if (e) return setErrEliminar(e.message)
+    aviso('Lote eliminado')
+    onClose() // la hoja se cierra al instante; las listas se refrescan en segundo plano
+    void Promise.all(['lotes', 'stock', 'produccion-ultima', 'proximo-lote', 'alertas-db'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
   }
 
   const Fila = ({ k, v, borde = true }: { k: string; v: string; borde?: boolean }) => (
@@ -174,7 +194,32 @@ function Detalle({ fila, hoy, dias, esAdmin, onClose, aviso }: {
         {!esLoteNuevo(l.codigo) && <div className="mt-2 rounded-[14px] bg-brand-soft px-3 py-2.5 text-[13px] font-bold text-[#3A2D70]">Lote anterior: conserva su código original. Los lotes nuevos usan el formato L001 V fecha.</div>}
       </div>
 
-      {esAdmin && l.estado === 'activo' && !retirando && (
+      {puedeEliminar && !eliminando && !retirando && (
+        <button onClick={() => { setErrEliminar(null); setEliminando(true) }} className="mt-2 block h-[54px] w-full rounded-[18px] border-2 border-[#B3261E] bg-white text-[15px] font-extrabold text-[#B3261E]">Eliminar lote</button>
+      )}
+      {!dentroDeLas24h && !esAdmin && rol === 'production' && esMio && (
+        <div className="mt-2 rounded-[14px] bg-bg px-3 py-2.5 text-[13px] font-bold text-ink2">Pasaron más de 24 horas: ya no se puede eliminar. Pídele al admin que lo retire.</div>
+      )}
+      {!dentroDeLas24h && esAdmin && l.estado === 'activo' && !retirando && (
+        <div className="mt-2 rounded-[14px] bg-bg px-3 py-2.5 text-[13px] font-bold text-ink2">Pasaron más de 24 horas: ya no se puede eliminar, solo retirar (queda anotado con motivo).</div>
+      )}
+      {eliminando && (
+        <div className="mt-2 rounded-[18px] bg-err-bg p-3.5">
+          <div className="text-sm font-extrabold text-err-dark">Eliminar lote</div>
+          <div className="mt-1 text-[14px] font-bold leading-[1.4] text-err-dark">
+            Vas a eliminar el lote {l.codigo}
+            {quitar > 0 ? ` y se quitarán ${quitar} ${quitar === 1 ? 'helado' : 'helados'} del stock de Principal.` : '. Sus helados ya estaban retirados, así que no se quita nada más del stock de Principal.'} Esto no se puede deshacer.
+          </div>
+          <div className="mt-1.5 text-[13px] font-bold text-err-dark">No queda ningún registro de que existió. Solo se puede mientras nadie haya vendido, enviado ni ajustado ese sabor después.</div>
+          {!enLinea && <div className="mt-2 text-[13px] font-extrabold text-err-dark">Sin conexión: necesitas señal para eliminar un lote.</div>}
+          {errEliminar && <div role="alert" className="mt-2 rounded-[12px] bg-white px-3 py-2 text-[13px] font-extrabold leading-[1.4] text-err-dark">{errEliminar}</div>}
+          <div className="mt-3 flex gap-2.5">
+            <button onClick={() => setEliminando(false)} disabled={trabajando} className="h-12 flex-1 rounded-2xl border-2 border-[#B3261E] bg-white text-sm font-extrabold text-[#B3261E]">Volver</button>
+            <button onClick={eliminar} disabled={!enLinea || trabajando} className={`h-12 flex-[1.4] rounded-2xl text-sm font-extrabold text-white ${enLinea && !trabajando ? 'bg-[#B3261E]' : 'bg-[#D9A9A4]'}`}>{trabajando ? 'Eliminando…' : 'Eliminar lote'}</button>
+          </div>
+        </div>
+      )}
+      {esAdmin && l.estado === 'activo' && !retirando && !eliminando && (
         <button onClick={() => setRetirando(true)} className="mt-2 block h-[54px] w-full rounded-[18px] border-2 border-[#B3261E] bg-white text-[15px] font-extrabold text-[#B3261E]">Retirar lote (solo admin)</button>
       )}
       {esAdmin && retirando && (
