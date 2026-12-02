@@ -51,7 +51,7 @@ export default function CambiarMiClave({ onClose }: { onClose: () => void }) {
           {repite.length > 0 && nueva !== repite && <div className="text-[13px] font-extrabold text-err-dark">Las dos contraseñas nuevas no coinciden.</div>}
           {!enLinea && <div className="text-[13px] font-extrabold text-warn">Necesitas conexión para cambiarla.</div>}
           {error && <div className="mt-2 rounded-2xl bg-err-bg px-3.5 py-2.5 text-[13px] font-extrabold text-err-dark">{error}</div>}
-          <div className="mt-3 flex gap-2.5">
+          <div className="sticky bottom-0 -mx-5 mt-3 flex gap-2.5 bg-white px-5 pb-1 pt-2">
             <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
             <button onClick={guardar} disabled={!puede} className="h-[54px] flex-[2] rounded-[18px] bg-brand text-base font-extrabold text-white disabled:bg-[#B8B2D0]">{enviando ? 'Guardando…' : 'Guardar'}</button>
           </div>

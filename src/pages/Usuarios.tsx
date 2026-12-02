@@ -105,7 +105,7 @@ export default function Usuarios() {
   }
 
   return (
-    <div className="pb-28">
+    <div className="pb-[120px]">
       <div className="flex items-center gap-3">
         <img src="/logo.png" alt="Morasul Cream" className="h-12 w-12 rounded-[14px]" />
         <div className="flex-1"><div className="text-[13px] font-bold text-ink2">Quién entra y qué ve</div><h1 className="m-0 font-display text-[26px] font-semibold leading-[1.1]">Usuarios</h1></div>
@@ -135,7 +135,7 @@ export default function Usuarios() {
         )
       })}
 
-      <div className="fixed bottom-0 left-0 right-0 z-10 mx-auto max-w-[480px] rounded-t-[28px] bg-white px-4 pb-5 pt-3.5 shadow-[0_-4px_20px_rgba(43,33,82,0.1)]">
+      <div className="fixed inset-x-0 bottom-[84px] z-10 rounded-t-[28px] bg-white px-4 pb-3 pt-3.5 shadow-[0_-4px_20px_rgba(43,33,82,0.1)] lg:bottom-0 lg:left-[250px]">
         <button onClick={() => setNuevo(true)} disabled={!enLinea} className="h-[60px] w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white disabled:bg-[#B8B2D0]">{enLinea ? 'Nuevo usuario' : 'Sin señal: no se puede crear'}</button>
       </div>
 
@@ -184,7 +184,7 @@ export default function Usuarios() {
       {nuevo && <NuevoUsuario onClose={() => setNuevo(false)} onCreado={async (n) => { setNuevo(false); await qc.invalidateQueries({ queryKey: ['usuarios'] }); aviso(`Usuario creado: ${n}`) }} />}
       {eliminar && (() => { const u = filas.find((x) => x.user_id === eliminar); return u ? <EliminarUsuario key={u.user_id} u={u} onClose={() => setEliminar(null)} onDesactivar={async () => { if (await cambiarAcceso(u, 'desactivar')) { setEliminar(null); setSelId(null) } }} onEliminado={async () => { setEliminar(null); setSelId(null); void qc.invalidateQueries({ queryKey: ['usuarios'] }); aviso(`${u.full_name.trim()} fue eliminado.`) }} /> : null })()}
       {clave && <ClaveOtro userId={clave} nombre={filas.find((u) => u.user_id === clave)?.full_name.trim() ?? ''} onClose={() => setClave(null)} onListo={() => { setClave(null); aviso('Contraseña cambiada. Dásela en persona.') }} />}
-      {msg && <div className="fixed bottom-28 left-4 right-4 z-40 mx-auto max-w-[448px] rounded-2xl bg-[#2B2152] px-4 py-3 text-center text-[13px] font-extrabold text-white">{msg}</div>}
+      {msg && <div className="fixed bottom-[186px] left-4 right-4 z-40 mx-auto max-w-[448px] rounded-2xl bg-[#2B2152] px-4 py-3 text-center text-[13px] font-extrabold text-white lg:bottom-24">{msg}</div>}
     </div>
   )
 }
@@ -237,7 +237,7 @@ function NuevoUsuario({ onClose, onCreado }: { onClose: () => void; onCreado: (n
       </div>
       <div className="mt-1.5 text-[13px] font-bold" style={{ color: clave.length >= 8 ? '#2F5A12' : '#5B5280' }}>{clave.length >= 8 ? `${clave.length} caracteres: está bien.` : `${clave.length} de 8 caracteres como mínimo.`} Se la das tú en persona; luego cada quien la cambia en Más.</div>
       {error && <div className="mt-2.5 rounded-2xl bg-err-bg px-3.5 py-2.5 text-[13px] font-extrabold text-err-dark">{error}</div>}
-      <div className="mt-3.5 flex gap-2.5">
+      <div className="sticky bottom-0 -mx-5 mt-3.5 flex gap-2.5 bg-white px-5 pb-1 pt-2">
         <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
         <button onClick={crear} disabled={enviando} className={`h-[54px] flex-[2] rounded-[18px] text-base font-extrabold text-white ${listo ? 'bg-brand' : 'bg-[#8E86B5]'}`}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
       </div>
@@ -268,7 +268,7 @@ function ClaveOtro({ userId, nombre, onClose, onListo }: { userId: string; nombr
       </div>
       <div className="mt-1.5 text-[13px] font-bold text-ink2">La sesión que ya tenga abierta sigue hasta que salga; la próxima vez entra con la nueva.</div>
       {error && <div className="mt-2.5 rounded-2xl bg-err-bg px-3.5 py-2.5 text-[13px] font-extrabold text-err-dark">{error}</div>}
-      <div className="mt-3.5 flex gap-2.5">
+      <div className="sticky bottom-0 -mx-5 mt-3.5 flex gap-2.5 bg-white px-5 pb-1 pt-2">
         <button onClick={onClose} className="h-[54px] flex-1 rounded-[18px] border-2 border-brand bg-white text-[15px] font-extrabold text-brand">Cancelar</button>
         <button onClick={guardar} disabled={clave.length < 8 || enviando} className="h-[54px] flex-[2] rounded-[18px] bg-brand text-base font-extrabold text-white disabled:bg-[#B8B2D0]">{enviando ? 'Guardando…' : 'Cambiar contraseña'}</button>
       </div>

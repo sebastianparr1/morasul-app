@@ -35,3 +35,8 @@ Fuente de verdad: `design/*.dc.html` (cada archivo es una pantalla, 390×844; `P
 
 ## Responsive
 Móvil primero (barra de abajo). En pantallas anchas (≥1024 px): menú lateral de 250 px + contenido en columnas, como `PanelAncho`. Las demás secciones reutilizan ese marco.
+
+## Barras fijas de abajo (regla, 2-dic-2026)
+- En el celular la barra de navegación (84 px) está fija abajo. Cualquier barra fija propia de una pantalla (botón grande "Registrar…", "Nuevo usuario") va con `fixed inset-x-0 bottom-[84px] z-10 … lg:bottom-0 lg:left-[250px]`. Con `bottom-0` queda COMPLETAMENTE TAPADA por la navegación: el toque cae en otra pestaña (pasó con "Nuevo usuario" en Usuarios).
+- Las hojas (`Hoja`) se levantan solas cuando sale el teclado (usan `visualViewport`), y los botones de acción de un formulario van en un pie fijo (`sticky bottom-0`) para que no queden bajo el teclado.
+- Las pruebas de pantalla deben usar TOQUES REALES (coordenadas + `elementFromPoint`), no `.click()` por código: un clic por código no detecta que algo tape el botón.
