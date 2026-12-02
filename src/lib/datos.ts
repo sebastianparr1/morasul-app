@@ -98,7 +98,11 @@ function useVentasMes(mes: string) {
   return useQuery({
     queryKey: ['ventas-mes', mes],
     refetchInterval: REFRESCO,
-    queryFn: () => leer<FilaVenta[]>(supabase.from('sales_log').select('flavor_id, sede, quantity, date').gte('date', mes).limit(5000)),
+    // Unidades por sabor, sede y día (sin precios, pagos ni quién vendió): el Panel es igual para todos los roles, incluido el Observador
+    queryFn: async () => {
+      const filas = await leer<{ flavor_id: string; sede: string; fecha: string; unidades: number }[]>(supabase.rpc('ventas_panel', { p_desde: mes }))
+      return filas.map((f): FilaVenta => ({ flavor_id: f.flavor_id, sede: f.sede, quantity: Number(f.unidades), date: f.fecha }))
+    },
   })
 }
 
