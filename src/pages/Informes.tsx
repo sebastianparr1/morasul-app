@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { categoria, quincena } from '../lib/gastos'
 import { fechaBogota, fechaCorta, finDeMes, horaBogota, hoyBogota, nombreMes, sumarDias, diasEntre } from '../lib/fechas'
 import { money } from '../lib/formato'
+import BloqueAjustes from '../components/BloqueAjustes'
 import { esEliminacion, resumir, serieDiaria, porSabor, type Reporte } from '../lib/reporte'
 import { etiquetasSabores } from '../lib/sabores'
 import { useEnLinea } from '../lib/useEnLinea'
@@ -209,6 +210,9 @@ function VistaInforme({ i, onDescargar, onRegenerar, generando, enLinea }: { i: 
           : `Efectivo ${money(t.efectivoBruto)} (ventas y deudas cobradas) − gastos en efectivo ${money(t.gastosEfectivo)}. La base de caja no se cuenta.`}
         {parcial && desdeG ? ` Solo incluye gastos desde el ${fechaCorta(desdeG)}: antes no hay registro.` : ''}
       </div>
+
+      <Titulo c="Descuentos y precios especiales" />
+      {d.ajustes_precio ? <BloqueAjustes datos={d.ajustes_precio} sede="A" /> : <Caja><div className="py-3.5 text-sm font-bold text-ink2">Este informe se generó antes de que existieran los descuentos: no trae este detalle. Usa "Volver a generar" para incluirlo.</div></Caja>}
 
       <Titulo c="Gastos" />
       <Caja>

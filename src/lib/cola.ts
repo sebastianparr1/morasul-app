@@ -6,8 +6,10 @@ import { createStore, get, set } from 'idb-keyval'
 import { supabase } from './supabase'
 import { queryClient } from './queryClient'
 import type { Sede } from './permisos'
+import type { AjustesEnvio } from './ajustes'
 
-export interface LineaVenta { flavor_id: string; label: string; quantity: number; unit_price: number }
+/** `unit_price` = lo que se cobra. `lista` = precio de lista (solo para mostrar). `excepcion` = motivo, si el precio no es el de lista. */
+export interface LineaVenta { flavor_id: string; label: string; quantity: number; unit_price: number; lista?: number; excepcion?: string; excepcionPor?: string }
 export interface Pagos { efectivo: number; nequi: number; llave: number }
 export type EstadoItem = 'por_enviar' | 'enviada' | 'error'
 
@@ -19,7 +21,17 @@ interface Comun {
   usuarioId: string
   usuario: string
 }
-interface BaseVenta extends Comun { sede: Sede; lineas: LineaVenta[]; pagos: Pagos; total: number }
+interface BaseVenta extends Comun {
+  sede: Sede; lineas: LineaVenta[]; pagos: Pagos
+  /** Lo realmente cobrado = subtotal − descuento. Los pagos suman esto. */
+  total: number
+  /** Suma de las líneas a lo que se cobra, antes del descuento */
+  subtotal?: number
+  /** Descuento sobre el total, en pesos */
+  descuento?: number
+  /** Lo que se manda al servidor: el descuento nuevo, o `quitar` (solo al corregir). Sin esto, el servidor conserva el descuento que ya tenía. */
+  ajustes?: AjustesEnvio
+}
 export interface ItemVenta extends BaseVenta {
   tipo: 'venta'
   /** Nombre de quien se lleva los helados fiados: el stock baja, el dinero no cuenta hasta "Ya pagó" (pagos en 0) */
@@ -155,19 +167,21 @@ async function enviar(i: ItemCola): Promise<'red' | { ok: true } | { ok: false; 
   let res
   try {
     if (i.tipo === 'venta' || i.tipo === 'correccion') {
-      const lineas = i.lineas.map((l) => ({ flavor_id: l.flavor_id, quantity: l.quantity, unit_price: l.unit_price }))
+      const lineas = i.lineas.map((l) => ({ flavor_id: l.flavor_id, quantity: l.quantity, unit_price: l.unit_price, ...(l.excepcion ? { excepcion_motivo: l.excepcion } : {}) }))
+      // El descuento viaja en el mismo envío (mismo UUID): reenviar nunca lo duplica. El servidor vuelve a validar permisos y montos.
+      const aj = i.ajustes ? { p_ajustes: 'quitar' in i.ajustes ? { quitar: true } : { descuento: i.ajustes.descuento, descuento_pct: i.ajustes.pct, motivo: i.ajustes.motivo } } : {}
       res = i.tipo === 'venta' && i.fiado
         ? await supabase.rpc('registrar_fiado', {
-          p_client_id: i.id, p_sede: i.sede, p_creada: new Date(i.creado).toISOString(), p_lines: lineas, p_nombre: i.fiado,
+          p_client_id: i.id, p_sede: i.sede, p_creada: new Date(i.creado).toISOString(), p_lines: lineas, p_nombre: i.fiado, ...aj,
         })
         : i.tipo === 'venta'
         ? await supabase.rpc('registrar_venta', {
           p_client_id: i.id, p_sede: i.sede, p_creada: new Date(i.creado).toISOString(), p_lines: lineas,
-          p_cash: i.pagos.efectivo, p_nequi: i.pagos.nequi, p_llave: i.pagos.llave, p_observation: null,
+          p_cash: i.pagos.efectivo, p_nequi: i.pagos.nequi, p_llave: i.pagos.llave, p_observation: null, ...aj,
         })
         : await supabase.rpc('corregir_venta', {
           p_correccion_id: i.id, p_venta_id: i.ventaId, p_lines: lineas,
-          p_cash: i.pagos.efectivo, p_nequi: i.pagos.nequi, p_llave: i.pagos.llave, p_motivo: i.motivo, p_cuando: new Date(i.creado).toISOString(),
+          p_cash: i.pagos.efectivo, p_nequi: i.pagos.nequi, p_llave: i.pagos.llave, p_motivo: i.motivo, p_cuando: new Date(i.creado).toISOString(), ...aj,
         })
     } else if (i.tipo === 'anulacion') {
       res = await supabase.rpc('anular_venta', { p_anulacion_id: i.id, p_venta_id: i.ventaId, p_motivo: i.motivo, p_cuando: new Date(i.creado).toISOString() })

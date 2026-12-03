@@ -9,6 +9,7 @@ import { money, uuid } from '../../lib/formato'
 import type { Sede } from '../../lib/permisos'
 import { useEnLinea } from '../../lib/useEnLinea'
 import { Cerrar, Hoja } from '../../components/Hoja'
+import { descuentoEnPesos, puedeAjustar, textoDescuento, type AjustesEnvio } from '../../lib/ajustes'
 import PagoSelector, { pagoDesde, pagosDe, textoPago, type Pago } from '../../components/PagoSelector'
 import { EstadoEnvio } from './Vender'
 import ErrorConsulta from '../../components/ErrorConsulta'
@@ -16,14 +17,15 @@ import ErrorConsulta from '../../components/ErrorConsulta'
 interface FilaOrden {
   id: string; date: string; sede: string; total: number; payment_type: string; amount_cash: number; amount_nequi: number; amount_llave: number
   created_by: string | null; created_at: string
-  sales_log: { flavor_id: string; quantity: number; unit_price: number }[]
+  subtotal: number | null; descuento: number | null; descuento_pct: number | null; descuento_motivo: string | null; descuento_por: string | null
+  sales_log: { flavor_id: string; quantity: number; unit_price: number; precio_lista: number | null; excepcion_motivo: string | null; excepcion_por: string | null }[]
   ventas_cliente: { client_id: string } | { client_id: string }[] | null
   venta_correcciones: { id: string; motivo: string; cuando: string; por: string | null; antes: SnapVenta | null; despues: { anulada?: boolean } | null }[]
   deudas: { nombre: string; estado: 'pendiente' | 'pagada'; pagada_metodo: string | null }[]
 }
 
 /** Cómo era la venta antes de corregirla o eliminarla (venta_correcciones.antes) */
-interface SnapVenta { total: number; lineas: { flavor_id: string; quantity: number; unit_price: number }[]; deuda_cancelada?: { nombre: string; monto: number }[] }
+interface SnapVenta { total: number; lineas: { flavor_id: string; quantity: number; unit_price: number; precio_lista?: number | null; excepcion_motivo?: string | null; excepcion_por?: string | null }[]; descuento?: number | null; descuento_pct?: number | null; descuento_motivo?: string | null; descuento_por?: string | null; deuda_cancelada?: { nombre: string; monto: number }[] }
 
 export interface VentaVista {
   /** Venta eliminada (anulada con registro): ya no cuenta, pero queda en el historial con su motivo */
@@ -36,6 +38,10 @@ export interface VentaVista {
   lineas: LineaVenta[]
   pagos: Pagos
   total: number
+  /** Suma de las líneas antes del descuento (solo si hubo descuento) */
+  subtotal?: number
+  /** Descuento sobre el total: valor en pesos, % si se puso así, por qué y quién */
+  descuento?: { valor: number; pct: number | null; motivo: string; por: string }
   autorId: string | null
   autor: string
   corregida: boolean
@@ -65,7 +71,7 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
     queryFn: async () => {
       const { data, error } = await supabase
         .from('sales_orders')
-        .select('id, date, sede, total, payment_type, amount_cash, amount_nequi, amount_llave, created_by, created_at, sales_log(flavor_id, quantity, unit_price), ventas_cliente(client_id), venta_correcciones(id, motivo, cuando, por, antes, despues), deudas(nombre, estado, pagada_metodo)')
+        .select('id, date, sede, total, payment_type, amount_cash, amount_nequi, amount_llave, created_by, created_at, subtotal, descuento, descuento_pct, descuento_motivo, descuento_por, sales_log(flavor_id, quantity, unit_price, precio_lista, excepcion_motivo, excepcion_por), ventas_cliente(client_id), venta_correcciones(id, motivo, cuando, por, antes, despues), deudas(nombre, estado, pagada_metodo)')
         .eq('sede', sede).gte('date', desde).order('created_at', { ascending: false }).limit(400)
       if (error) throw new Error(error.message)
       return (data ?? []) as unknown as FilaOrden[]
@@ -97,7 +103,11 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       out.push({
         key: cid ?? o.id, ts: new Date(o.created_at).getTime(), fecha: o.date,
         ...(anulada ? { anulada: true, totalAntes: Number(original?.total ?? 0) } : {}),
-        lineas: (anulada ? original?.lineas ?? [] : o.sales_log ?? []).map((l) => ({ flavor_id: l.flavor_id, label: etiqueta(l.flavor_id), quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
+        lineas: (anulada ? original?.lineas ?? [] : o.sales_log ?? []).map((l) => ({
+          flavor_id: l.flavor_id, label: etiqueta(l.flavor_id), quantity: Number(l.quantity), unit_price: Number(l.unit_price),
+          ...(l.excepcion_motivo ? { lista: Number(l.precio_lista ?? l.unit_price), excepcion: l.excepcion_motivo, excepcionPor: (l.excepcion_por && nombres.data?.[l.excepcion_por]) || '—' } : {}),
+        })),
+        ...(!anulada && Number(o.descuento ?? 0) > 0 ? { subtotal: Number(o.subtotal ?? Number(o.total) + Number(o.descuento)), descuento: { valor: Number(o.descuento), pct: o.descuento_pct == null ? null : Number(o.descuento_pct), motivo: o.descuento_motivo ?? '', por: (o.descuento_por && nombres.data?.[o.descuento_por]) || '—' } } : {}),
         pagos: { efectivo: Number(o.amount_cash), nequi: Number(o.amount_nequi), llave: Number(o.amount_llave) },
         total: Number(o.total), autorId: o.created_by, autor: (o.created_by && nombres.data?.[o.created_by]) || '—',
         corregida: !!ult, motivo: ult?.motivo,
@@ -109,6 +119,7 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
       if (i.tipo !== 'venta' || i.sede !== sede || i.estado === 'enviada' || idsServidor.has(i.id)) continue
       out.push({
         key: i.id, ts: i.creado, fecha: fechaBogota(i.creado), lineas: i.lineas, pagos: i.pagos, total: i.total,
+        ...((i.descuento ?? 0) > 0 && i.ajustes && 'motivo' in i.ajustes ? { subtotal: i.subtotal ?? i.total + (i.descuento ?? 0), descuento: { valor: i.descuento ?? 0, pct: i.ajustes.pct, motivo: i.ajustes.motivo, por: i.usuario } } : {}),
         autorId: i.usuarioId, autor: i.usuario, corregida: false, ...(i.fiado ? { fiado: { nombre: i.fiado, pagada: false } } : {}), local: i.estado, localId: i.id, error: i.error,
       })
     }
@@ -117,7 +128,11 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
     for (const c of pend) {
       if (c.tipo !== 'correccion') continue
       const v = out.find((x) => x.key === c.ventaId || x.localId === c.ventaId)
-      if (v) Object.assign(v, { lineas: c.lineas, pagos: c.pagos, total: c.total, corregida: true, motivo: c.motivo, local: v.local ?? c.estado, localId: v.localId ?? c.id, error: v.error ?? c.error })
+      if (v) {
+        Object.assign(v, { lineas: c.lineas, pagos: c.pagos, total: c.total, corregida: true, motivo: c.motivo, local: v.local ?? c.estado, localId: v.localId ?? c.id, error: v.error ?? c.error })
+        // El descuento se conserva (o se quita) tal como lo calculó la corrección
+        if ((c.descuento ?? 0) > 0 && v.descuento) { v.subtotal = c.subtotal ?? c.total + (c.descuento ?? 0); v.descuento = { ...v.descuento, valor: c.descuento ?? 0 } } else { delete v.descuento; delete v.subtotal }
+      }
     }
     // Eliminaciones pendientes de enviar: la venta ya se ve eliminada
     const elim = items.filter((i) => i.tipo === 'anulacion' && i.estado !== 'enviada').sort((a, b) => a.creado - b.creado)
@@ -193,6 +208,8 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
                       ? <span className="rounded-full bg-err-bg px-2.5 py-0.5 text-[13px] font-extrabold text-err-dark">Eliminada</span>
                       : <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-extrabold text-brand">{v.fiado ? (v.fiado.pagada ? 'Fiado · pagado' : 'Fiado') : textoPago(v.pagos).replace(/ \$[\d.]+/g, '')}</span>}
                     {v.corregida && !v.anulada && <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[13px] font-extrabold text-warn">Corregida</span>}
+                    {!v.anulada && v.descuento && <span className="rounded-full bg-[#FFE3C2] px-2.5 py-0.5 text-[13px] font-extrabold text-[#8A4B00]">Descuento − {money(v.descuento.valor)}</span>}
+                    {!v.anulada && v.lineas.some((l) => l.excepcion) && <span className="rounded-full bg-[#FFE3C2] px-2.5 py-0.5 text-[13px] font-extrabold text-[#8A4B00]">Precio especial</span>}
                     {v.local === 'por_enviar' && <span className="rounded-full bg-warn-bg px-2.5 py-0.5 text-[13px] font-extrabold text-warn">Por enviar</span>}
                     {v.local === 'error' && <span className="rounded-full bg-err-bg px-2.5 py-0.5 text-[13px] font-extrabold text-err-dark">No se pudo enviar</span>}
                   </div>
@@ -224,11 +241,11 @@ export default function Historial({ sede, aviso }: { sede: Sede; aviso: (t: stri
         <Detalle
           key={venta.key} venta={venta} sede={sede} sabores={sabores} precioBase={(s) => precios.precioDe(s)}
                     enLinea={enLinea} onClose={() => setSel(null)}
-          onGuardar={async (lineas, pago, motivo) => {
-            const total = lineas.reduce((a, l) => a + l.quantity * l.unit_price, 0)
+          onGuardar={async (lineas, pago, motivo, subtotal, descuento, ajustes) => {
+            const total = subtotal - descuento
             await encolar({
               tipo: 'correccion', id: uuid(), creado: Date.now(), estado: 'por_enviar', sede, ventaId: venta.key,
-              lineas, pagos: venta.fiado ? { efectivo: 0, nequi: 0, llave: 0 } : pagosDe(pago, total), total, motivo, usuarioId: perfil.userId, usuario: perfil.nombre,
+              lineas, pagos: venta.fiado ? { efectivo: 0, nequi: 0, llave: 0 } : pagosDe(pago, total), total, subtotal, descuento, ...(ajustes ? { ajustes } : {}), motivo, usuarioId: perfil.userId, usuario: perfil.nombre,
             })
             setSel(null)
             aviso('Corrección guardada')
@@ -251,8 +268,10 @@ const MOTIVOS_ELIMINAR = ['Se registró por error', 'Se registró dos veces', 'E
 
 function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar, onEliminar }: {
   venta: VentaVista; sede: Sede; sabores: ReturnType<typeof useSabores>['sabores']; precioBase: (s: ReturnType<typeof useSabores>['sabores'][number]) => number
-  enLinea: boolean; onClose: () => void; onGuardar: (l: LineaVenta[], p: Pago, motivo: string) => Promise<void>; onEliminar: (motivo: string) => Promise<void>
+  enLinea: boolean; onClose: () => void; onGuardar: (l: LineaVenta[], p: Pago, motivo: string, subtotal: number, descuento: number, ajustes?: AjustesEnvio) => Promise<void>; onEliminar: (motivo: string) => Promise<void>
 }) {
+  const { perfil } = useAuth()
+  const [quitarDesc, setQuitarDesc] = useState(false)
   const [editando, setEditando] = useState(false)
   const [eliminando, setEliminando] = useState(false)
   const [razon, setRazon] = useState<string | null>(null)
@@ -264,8 +283,13 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
   const [guardando, setGuardando] = useState(false)
   const bloqueo = useRef(false)
 
-  const total = lns.reduce((a, l) => a + l.quantity * l.unit_price, 0)
-  const valido = motivo.trim() !== '' && total > 0 && !guardando
+  const subtotal = lns.reduce((a, l) => a + l.quantity * l.unit_price, 0)
+  // El descuento se conserva: el % se recalcula sobre el nuevo subtotal y los pesos se quedan igual (el servidor aplica la misma regla)
+  const desc = venta.descuento && !quitarDesc ? descuentoEnPesos(subtotal, { tipo: venta.descuento.pct ? 'pct' : 'pesos', valor: venta.descuento.pct ?? venta.descuento.valor }) : 0
+  const descExcede = !!venta.descuento && !quitarDesc && !venta.descuento.pct && venta.descuento.valor > subtotal
+  const total = subtotal - desc
+  const valido = motivo.trim() !== '' && (total > 0 || (!!venta.descuento && subtotal > 0) || lns.some((l) => l.excepcion)) && !descExcede && !guardando
+  const puedeQuitar = !!venta.descuento && puedeAjustar(perfil?.rol, sede)
   const cambiar = (i: number, d: number) => setLns((ls) => ls.map((l, k) => (k === i ? { ...l, quantity: Math.max(0, l.quantity + d) } : l)))
   const libres = sabores.filter((s) => !lns.some((l) => l.flavor_id === s.id))
 
@@ -307,9 +331,18 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
         <div className="mt-0.5 text-[13px] font-bold text-ink2">{tituloDia(venta.fecha, hoyBogota())} · {sede === 'gacha' ? 'Gacha' : 'Principal'} · {venta.autor}</div>
         <div className="mt-2.5">
           {venta.lineas.map((l) => (
-            <div key={l.flavor_id} className="flex justify-between border-t border-line py-2 text-[15px] font-bold"><span>{l.quantity} × {l.label}</span><span>{money(l.quantity * l.unit_price)}</span></div>
+            <div key={l.flavor_id} className="border-t border-line py-2 text-[15px] font-bold">
+              <div className="flex justify-between"><span>{l.quantity} × {l.label}</span><span>{l.excepcion && l.lista != null && <span className="mr-1.5 text-ink2 line-through">{money(l.quantity * l.lista)}</span>}{money(l.quantity * l.unit_price)}</span></div>
+              {l.excepcion && <div className="mt-0.5 text-[13px] font-extrabold text-[#8A4B00]">Precio especial: {money(l.unit_price)} c/u (lista {money(l.lista ?? l.unit_price)}) · {l.excepcion} · lo aplicó {l.excepcionPor ?? '—'}</div>}
+            </div>
           ))}
         </div>
+        {venta.descuento && !venta.anulada && (
+          <div className="mt-1 rounded-[14px] bg-[#FFE3C2] px-3 py-2.5 text-[13px] font-extrabold leading-[1.4] text-[#8A4B00]">
+            Subtotal {money(venta.subtotal ?? venta.total + venta.descuento.valor)} · Descuento {textoDescuento(venta.descuento.valor, venta.descuento.pct, money)} = {money(venta.total)}<br />
+            Motivo: {venta.descuento.motivo || '—'} · lo aplicó {venta.descuento.por}
+          </div>
+        )}
         <div className="mt-2 text-sm font-extrabold">Pago: {venta.fiado ? `Fiado a ${venta.fiado.nombre} ${venta.fiado.pagada ? '(ya pagó)' : '(sin pagar)'}` : textoPago(venta.pagos)}</div>
         {venta.anulada && <div className="mt-2.5 rounded-[14px] bg-err-bg px-3 py-2.5 text-[13px] font-extrabold leading-[1.35] text-err-dark">Venta eliminada: ya no cuenta en el dinero ni en el stock. Motivo: {venta.motivo}</div>}
         {venta.corregida && !venta.anulada && <div className="mt-2.5 rounded-[14px] bg-warn-bg px-3 py-2.5 text-[13px] font-bold leading-[1.35] text-warn">Corregida. Motivo: {venta.motivo}</div>}
@@ -356,6 +389,13 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
           {libres.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
       )}
+      {venta.descuento && (
+        <div className="mt-3 rounded-[14px] bg-[#FFE3C2] px-3 py-2.5 text-[13px] font-extrabold leading-[1.4] text-[#8A4B00]">
+          {quitarDesc ? 'Se quitará el descuento.' : `Esta venta tiene descuento (${venta.descuento.pct ? `${venta.descuento.pct} %` : money(venta.descuento.valor)}): ${venta.descuento.pct ? 'se recalcula sobre el nuevo subtotal' : 'se conserva el mismo valor'}. Motivo original: ${venta.descuento.motivo || '—'}.`}
+          {descExcede && <div className="mt-1 text-err-dark">El descuento ({money(venta.descuento.valor)}) es mayor que el nuevo subtotal ({money(subtotal)}): sube las cantidades o quítalo.</div>}
+          {puedeQuitar && <button type="button" onClick={() => setQuitarDesc((q) => !q)} className="mt-2 block h-11 w-full rounded-[14px] border-2 border-[#8A4B00] bg-white text-[13px] font-extrabold text-[#8A4B00]">{quitarDesc ? 'Conservar el descuento' : 'Quitar el descuento'}</button>}
+        </div>
+      )}
       {venta.fiado ? (
         <div className="mt-3 rounded-[14px] bg-[#FFF1A0] px-3 py-2.5 text-[13px] font-extrabold text-[#5C4300]">Venta fiada a {venta.fiado.nombre}: sigue sin pago hasta que marquen "Ya pagó" en Deudas.</div>
       ) : (
@@ -363,10 +403,10 @@ function Detalle({ venta, sede, sabores, precioBase, enLinea, onClose, onGuardar
       )}
       <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Por qué la corriges? (obligatorio)</div>
       <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: marqué Nequi y fue efectivo" className="mt-1.5 box-border h-12 w-full rounded-[14px] border-2 border-lila px-3 text-[15px] font-bold outline-none" />
-      <div className="mt-3 flex items-baseline justify-between"><span className="text-sm font-extrabold text-ink2">Nuevo total</span><span className="font-display text-[26px] font-semibold text-brand">{money(total)}</span></div>
+      <div className="mt-3 flex items-baseline justify-between"><span className="text-sm font-extrabold text-ink2">Nuevo total{desc > 0 ? ` (con descuento − ${money(desc)})` : ''}</span><span className="font-display text-[26px] font-semibold text-brand">{money(total)}</span></div>
       <button
         disabled={!valido}
-        onClick={async () => { if (bloqueo.current) return; bloqueo.current = true; setGuardando(true); await onGuardar(lns.filter((l) => l.quantity > 0), pago, motivo.trim()) }}
+        onClick={async () => { if (bloqueo.current) return; bloqueo.current = true; setGuardando(true); await onGuardar(lns.filter((l) => l.quantity > 0), pago, motivo.trim(), subtotal, desc, quitarDesc && venta.descuento ? { quitar: true } : undefined) }}
         className={`mt-3 block h-14 w-full rounded-[20px] text-[17px] font-extrabold text-white ${valido ? 'bg-brand' : 'bg-[#B8B2D0]'}`}
       >Guardar corrección</button>
       <button onClick={() => setEditando(false)} className="mt-2.5 block h-[52px] w-full rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Cancelar</button>

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { diasEntre, sumarDias } from './fechas'
 import type { Sede } from './permisos'
+import type { AjustesPrecio } from './ajustes'
 
 export interface DiaSede {
   fecha: string; sede: Sede; unidades: number; ordenes: number; ventas_total: number
@@ -24,6 +25,8 @@ export interface Reporte {
   gastos_registro: { desde: string | null; sin_registro: boolean; parcial: boolean }
   efectivo: Record<Sede, EfectivoSede>
   dias: DiaSede[]
+  /** Ventas brutas, rebajas por excepción de precio, descuentos y ventas netas (migración 022). Informes anteriores no lo traen. */
+  ajustes_precio?: AjustesPrecio
   sabores: { flavor_id: string; sede: Sede; unidades: number; dinero: number }[]
   gastos: GastoR[]
   recaudos: { id: string; sede: Sede; hasta: string; esperado: number; recogido: number; diferencia: number; nota: string | null }[]

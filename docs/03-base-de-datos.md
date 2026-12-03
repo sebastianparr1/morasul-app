@@ -69,3 +69,17 @@ Cada tabla nueva con RLS activado. Patrón: lectura para usuarios autenticados s
 1. Borrar el usuario "Prueba".
 2. Revisar stocks negativos en `stock_calculated` y corregirlos con un `inventory_adjustments` con motivo claro.
 3. Crear usuario Julián (observer) y, más adelante, John (admin).
+
+## Lecturas por rol (migraciones 020 y 021)
+- `stock_calculated` NO se toca (invoker). `stock_calculado_def` es su copia interna sin acceso para nadie; `stock_disponible` (security_invoker=false) lee de ella, así el stock no depende de poder leer ventas, ajustes o envíos.
+- `ventas_panel(desde)`: unidades por sabor, sede y día, sin precios ni pagos; la usa el Panel (igual para todos los roles).
+- Ventas (`sales_orders`, `sales_log`) y `venta_correcciones`: `sede_permitida(sede)` + fiados (`deudas.sale_order_id`) visibles para los tres roles. Observador: ninguna.
+- `inventory_adjustments`, `stock`, `clients*`: solo admin. `configuracion`: no-admin solo `precio_*`, `stock_bajo_umbral`, `dias_alerta_vencimiento`. `user_roles` y `user_tab_permissions`: solo lo propio (admin todo). Lotes, despachos, insumos, supplies, receptions y reception_items: admin, Producción y Venta.
+- Reversión: `docs/13-revertir-lecturas.md`.
+
+## Descuento y excepción de precio (migración 022)
+- Columnas nuevas (todas con valor por defecto o nulas; no cambian datos históricos): `sales_log.precio_lista / excepcion_motivo / excepcion_por` y `sales_orders.subtotal / descuento / descuento_pct / descuento_motivo / descuento_por`. `sales_log.unit_price` sigue siendo lo cobrado y `sales_orders.total = subtotal − descuento` es lo realmente cobrado: pagos, recaudo, fiado (`deudas.monto`), Panel e informes ya lo usan.
+- Se valida SIEMPRE en el servidor (`registrar_venta`, `registrar_fiado`, `corregir_venta`; las tres reciben `p_ajustes jsonb` opcional y cada línea puede traer `excepcion_motivo`). El precio de lista sale de `configuracion.precio_<sede>_<crema|agua>`; cualquier línea con otro precio se rechaza si no es una excepción válida. Descuento y excepción: solo admin, o Producción en ventas de Principal, con motivo; el descuento no puede pasar del subtotal; precio mínimo $0. Gacha y Observador reciben "No tienes permiso…".
+- Corrección: el % se recalcula sobre el nuevo subtotal, los pesos se conservan (se rechaza si superan el subtotal), el motivo y quién lo aplicó se conservan; `{"quitar": true}` lo elimina y un descuento distinto exige permiso y motivo. Una línea conserva su excepción solo si sabor y precio no cambian (así también se pueden corregir las ventas históricas sin tocar su precio). `anular_venta` pone el descuento en 0.
+- Informes y Métricas: `reporte_periodo` agrega `ajustes_precio` (bruto a precio de lista, rebaja por excepciones, descuentos, neto, ventas con descuento/excepción). `generar-informe` lo guarda y lo imprime en el PDF. Una venta con descuento del 100 % o precio $0 queda con total $0 y líneas: no cuenta como "orden" en el conteo diario, pero sí sus helados.
+- Reversión: `docs/14-revertir-descuentos.md`.

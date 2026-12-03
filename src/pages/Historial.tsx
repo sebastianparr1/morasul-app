@@ -13,7 +13,7 @@ import Campana from '../components/Campana'
 type Tipo = 'venta' | 'prod' | 'envio' | 'ajuste'
 interface Mov {
   tipo: Tipo; id: string; cuando: string; sede: 'principal' | 'gacha'; titulo: string; detalle: string
-  valor: number; unidad: '$' | 'u'; por: string | null; corregido: boolean; flavor_id?: string; antes?: number; despues?: number
+  valor: number; unidad: '$' | 'u'; por: string | null; corregido: boolean; con_descuento?: boolean; con_excepcion?: boolean; flavor_id?: string; antes?: number; despues?: number
 }
 const T: Record<Tipo, { label: string; short: string; bg: string; fg: string; dot: string }> = {
   venta: { label: 'Ventas', short: 'Venta', bg: '#CDC6E4', fg: '#3B3066', dot: '#4A388E' },
@@ -153,6 +153,8 @@ export default function Historial() {
                   <div className="text-right">
                     <div className="font-display text-lg font-semibold">{fmt(m)}</div>
                     {m.corregido && <div className="mt-1 inline-block rounded-full bg-[#FFF1D6] px-2 py-0.5 text-[13px] font-extrabold text-[#7A4A00]">Corregido</div>}
+                    {m.con_descuento && <div className="ml-1.5 mt-1 inline-block rounded-full bg-[#FFE3C2] px-2 py-0.5 text-[13px] font-extrabold text-[#8A4B00]">Descuento</div>}
+                    {m.con_excepcion && <div className="ml-1.5 mt-1 inline-block rounded-full bg-[#FFE3C2] px-2 py-0.5 text-[13px] font-extrabold text-[#8A4B00]">Precio especial</div>}
                   </div>
                 </button>
               </div>

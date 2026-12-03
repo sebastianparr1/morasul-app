@@ -10,6 +10,8 @@ import { useEnLinea } from '../../lib/useEnLinea'
 import Glifo from '../../components/Glifo'
 import { Hoja } from '../../components/Hoja'
 import PagoSelector, { PAGO_INICIAL, pagosDe, textoPago, type Pago } from '../../components/PagoSelector'
+import { VistaDescuento, VistaExcepcion } from '../../components/AjustesPrecio'
+import { descuentoEnPesos, puedeAjustar, type DescuentoElegido, type ExcepcionElegida } from '../../lib/ajustes'
 
 interface Linea { qty: number }
 
@@ -31,6 +33,11 @@ export default function Vender({ sede, aviso }: { sede: Sede; aviso: (t: string)
   const [motivo, setMotivo] = useState('')
   const [guardando, setGuardando] = useState(false)
   const bloqueo = useRef(false) // evita dos ventas por un doble toque antes de que se repinte
+  // Descuento y excepción de precio: solo admin y Producción en Principal (el servidor lo vuelve a validar)
+  const [descuento, setDescuento] = useState<DescuentoElegido | null>(null)
+  const [excep, setExcep] = useState<Record<string, ExcepcionElegida>>({})
+  const [vista, setVista] = useState<'cobrar' | 'descuento' | 'excepcion'>('cobrar')
+  const puedeAjustarPrecio = puedeAjustar(perfil?.rol, sede)
 
   // Al corregir, lo de la venta original vuelve a estar disponible
   const deudores = (() => {
@@ -41,11 +48,15 @@ export default function Vender({ sede, aviso }: { sede: Sede; aviso: (t: string)
   })()
   const original = reemplaza ? cola.items.find((i): i is ItemVenta => i.id === reemplaza && i.tipo === 'venta') : undefined
   const disponible = (id: string) => (stock.get(`${id}|${sede}`) ?? 0) + (original?.lineas.find((l) => l.flavor_id === id)?.quantity ?? 0)
-  const precioLinea = (id: string) => precios.precioDe(sabores.find((x) => x.id === id)!)
+  const listaLinea = (id: string) => precios.precioDe(sabores.find((x) => x.id === id)!)
+  const precioLinea = (id: string) => (puedeAjustarPrecio ? excep[id]?.precio : undefined) ?? listaLinea(id)
 
   const lineas = useMemo(() => sabores.filter((s) => carro[s.id]?.qty > 0), [sabores, carro])
   const cantidad = lineas.reduce((a, s) => a + carro[s.id].qty, 0)
-  const total = lineas.reduce((a, s) => a + carro[s.id].qty * precioLinea(s.id), 0)
+  const subtotal = lineas.reduce((a, s) => a + carro[s.id].qty * precioLinea(s.id), 0)
+  const descVal = puedeAjustarPrecio ? descuentoEnPesos(subtotal, descuento) : 0
+  const total = subtotal - descVal // lo realmente cobrado: los pagos, el recaudo, el fiado y los informes usan este monto
+  const nExcepciones = lineas.filter((s) => puedeAjustarPrecio && excep[s.id]).length
   const preciosListos = sabores.length > 0 && sabores.every((s) => Number.isFinite(precios.precioDe(s)))
   const hoyDeSede = sede === 'principal' ? panel.hoyP : panel.hoyG
   const itemHecho = cola.items.find((i): i is ItemVenta | ItemCorreccion => i.id === hecho && (i.tipo === 'venta' || i.tipo === 'correccion')) ?? null
@@ -66,18 +77,27 @@ export default function Vender({ sede, aviso }: { sede: Sede; aviso: (t: string)
 
   function nueva() {
     setCarro({}); setPago(PAGO_INICIAL); setCobrando(false); setHecho(null); setReemplaza(null); setMotivo('')
+    setDescuento(null); setExcep({}); setVista('cobrar')
   }
 
   const esFiado = pago.metodo === 'fiado' && !reemplaza
   const origenFiado = !!original?.fiado
-  const puedeConfirmar = total > 0 && Number.isFinite(total) && !guardando && (!reemplaza || motivo.trim() !== '') && (!esFiado || pago.deudor.trim() !== '')
+  // Un 100 % de descuento o un precio de $0 deja la venta en $0 (cortesía): se permite, menos en fiado, que necesita una deuda
+  const puedeConfirmar = cantidad > 0 && total >= 0 && Number.isFinite(total) && !guardando && (!reemplaza || motivo.trim() !== '') && (!esFiado || (pago.deudor.trim() !== '' && total > 0))
 
   async function confirmar() {
     if (!puedeConfirmar || !perfil || bloqueo.current) return
     bloqueo.current = true
     setGuardando(true)
-    const lns: LineaVenta[] = lineas.map((s) => ({ flavor_id: s.id, label: s.label, quantity: carro[s.id].qty, unit_price: precioLinea(s.id) }))
-    const base = { id: uuid(), creado: Date.now(), estado: 'por_enviar' as const, sede, lineas: lns, pagos: origenFiado || esFiado ? { efectivo: 0, nequi: 0, llave: 0 } : pagosDe(pago, total), total, usuarioId: perfil.userId, usuario: perfil.nombre }
+    const lns: LineaVenta[] = lineas.map((s) => {
+      const e = puedeAjustarPrecio ? excep[s.id] : undefined
+      return { flavor_id: s.id, label: s.label, quantity: carro[s.id].qty, unit_price: precioLinea(s.id), lista: listaLinea(s.id), ...(e ? { excepcion: e.motivo } : {}) }
+    })
+    // Al corregir: si ya tenía descuento y ahora no, se quita; si tiene, se manda (el servidor lo conserva si es el mismo)
+    const ajustes = descVal > 0 && descuento
+      ? { descuento: descVal, pct: descuento.tipo === 'pct' ? descuento.valor : null, motivo: descuento.motivo }
+      : reemplaza && (original?.descuento ?? 0) > 0 ? { quitar: true as const } : undefined
+    const base = { id: uuid(), creado: Date.now(), estado: 'por_enviar' as const, sede, lineas: lns, pagos: origenFiado || esFiado ? { efectivo: 0, nequi: 0, llave: 0 } : pagosDe(pago, total), total, subtotal, descuento: descVal, ...(ajustes ? { ajustes } : {}), usuarioId: perfil.userId, usuario: perfil.nombre }
     const item: ItemVenta | ItemCorreccion = reemplaza ? { ...base, tipo: 'correccion', ventaId: reemplaza, motivo: motivo.trim() } : { ...base, tipo: 'venta', ...(esFiado ? { fiado: pago.deudor.trim() } : {}) }
     await encolar(item)
     setHecho(item.id)
@@ -168,40 +188,71 @@ export default function Vender({ sede, aviso }: { sede: Sede; aviso: (t: string)
       </div>
 
       {cobrando && (
-        <Hoja onClose={() => setCobrando(false)}>
-          <div className="mt-3.5 flex items-center justify-between">
-            <h2 className="m-0 font-display text-[22px] font-semibold">Cobrar</h2>
-            <div className="font-display text-[26px] font-semibold text-brand">{money(total)}</div>
-          </div>
-          <div className="mt-2 max-h-[150px] overflow-y-auto">
-            {lineas.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-2 py-1.5 text-sm font-bold">
-                <span className="min-w-0 flex-1">{carro[s.id].qty} × {s.label}</span>
-                <span>{money(carro[s.id].qty * precioLinea(s.id))}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Cómo pagó?</div>
-          {origenFiado ? (
-            <div className="mt-2 rounded-[14px] bg-[#FFF1A0] px-3 py-2.5 text-[13px] font-extrabold text-[#5C4300]">Venta fiada a {original?.fiado}: sigue sin pago hasta que marquen "Ya pagó" en Deudas.</div>
+        <Hoja onClose={() => { setCobrando(false); setVista('cobrar') }}>
+          {vista === 'descuento' ? (
+            <VistaDescuento
+              subtotal={subtotal} actual={descuento} onVolver={() => setVista('cobrar')}
+              onAplicar={(d) => { setDescuento(d); setVista('cobrar') }} onQuitar={() => { setDescuento(null); setVista('cobrar') }}
+            />
+          ) : vista === 'excepcion' ? (
+            <VistaExcepcion
+              lineas={lineas.map((s) => ({ id: s.id, label: s.label, qty: carro[s.id].qty, lista: listaLinea(s.id), actual: excep[s.id] ?? null }))}
+              onVolver={() => setVista('cobrar')}
+              onAplicar={(id, e) => setExcep((x) => { const n = { ...x }; if (e) n[id] = e; else delete n[id]; return n })}
+            />
           ) : (
-            <div className="mt-2"><PagoSelector total={total} valor={pago} onChange={setPago} permitirFiado={!reemplaza} deudores={deudores} /></div>
-          )}
-          {reemplaza && (
             <>
-              <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Por qué la corriges? (obligatorio)</div>
-              <input
-                value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: marqué Nequi y fue efectivo"
-                className="mt-1.5 box-border h-12 w-full rounded-[14px] border-2 border-lila px-3 text-[15px] font-bold outline-none"
-              />
+              <div className="mt-3.5 flex items-center justify-between">
+                <h2 className="m-0 font-display text-[22px] font-semibold">Cobrar</h2>
+                <div className="font-display text-[26px] font-semibold text-brand">{money(total)}</div>
+              </div>
+              {descVal > 0 && <div className="text-right text-[13px] font-bold text-ink2">Antes {money(subtotal)} · descuento − {money(descVal)}</div>}
+              <div className="mt-2 max-h-[150px] overflow-y-auto">
+                {lineas.map((s) => {
+                  const e = puedeAjustarPrecio ? excep[s.id] : undefined
+                  return (
+                    <div key={s.id} className="flex items-center justify-between gap-2 py-1.5 text-sm font-bold">
+                      <span className="min-w-0 flex-1">{carro[s.id].qty} × {s.label}{e && <span className="ml-1.5 rounded-full bg-warn-bg px-2 py-0.5 text-[13px] font-extrabold text-warn">precio especial</span>}</span>
+                      <span>{e && <span className="mr-1.5 font-bold text-ink2 line-through">{money(carro[s.id].qty * listaLinea(s.id))}</span>}{money(carro[s.id].qty * precioLinea(s.id))}</span>
+                    </div>
+                  )
+                })}
+              </div>
+              {puedeAjustarPrecio && (
+                <div className="mt-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button type="button" onClick={() => setVista('descuento')} className="min-h-[48px] rounded-[16px] border-2 border-brand bg-white px-2 text-[13px] font-extrabold leading-[1.2] text-brand">{descuento ? 'Cambiar descuento' : 'Aplicar descuento'}</button>
+                    <button type="button" onClick={() => setVista('excepcion')} className="min-h-[48px] rounded-[16px] border-2 border-brand bg-white px-2 text-[13px] font-extrabold leading-[1.2] text-brand">{nExcepciones > 0 ? 'Cambiar precios especiales' : 'Hacer excepción de precio'}</button>
+                  </div>
+                  {descVal > 0 && descuento && <div className="mt-2 rounded-[12px] bg-warn-bg px-3 py-2 text-[13px] font-extrabold leading-[1.35] text-warn">Descuento − {money(descVal)}{descuento.tipo === 'pct' ? ` (${descuento.valor} %)` : ''} · {descuento.motivo}</div>}
+                  {nExcepciones > 0 && <div className="mt-2 rounded-[12px] bg-warn-bg px-3 py-2 text-[13px] font-extrabold leading-[1.35] text-warn">{lineas.filter((s) => excep[s.id]).map((s) => `${s.label}: ${money(excep[s.id].precio)} (${excep[s.id].motivo})`).join(' · ')}</div>}
+                </div>
+              )}
+              <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Cómo pagó?</div>
+              {total === 0 ? (
+                <div className="mt-2 rounded-[14px] bg-[#FFF1A0] px-3 py-2.5 text-[13px] font-extrabold text-[#5C4300]">Esta venta queda en $0 (sin cobro). Se guarda con su motivo.</div>
+              ) : origenFiado ? (
+                <div className="mt-2 rounded-[14px] bg-[#FFF1A0] px-3 py-2.5 text-[13px] font-extrabold text-[#5C4300]">Venta fiada a {original?.fiado}: sigue sin pago hasta que marquen "Ya pagó" en Deudas.</div>
+              ) : (
+                <div className="mt-2"><PagoSelector total={total} valor={pago} onChange={setPago} permitirFiado={!reemplaza} deudores={deudores} /></div>
+              )}
+              {reemplaza && (
+                <>
+                  <div className="mt-3 text-[13px] font-extrabold text-ink2">¿Por qué la corriges? (obligatorio)</div>
+                  <input
+                    value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: marqué Nequi y fue efectivo"
+                    className="mt-1.5 box-border h-12 w-full rounded-[14px] border-2 border-lila px-3 text-[15px] font-bold outline-none"
+                  />
+                </>
+              )}
+              <div className="mt-4 flex gap-2.5">
+                <button onClick={() => setCobrando(false)} className="h-14 flex-1 rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Volver</button>
+                <button onClick={confirmar} disabled={!puedeConfirmar} className={`h-14 flex-[2] rounded-[20px] text-[17px] font-extrabold text-white ${puedeConfirmar ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>
+                  {reemplaza ? 'Guardar corrección' : esFiado ? 'Anotar fiado' : 'Confirmar venta'}
+                </button>
+              </div>
             </>
           )}
-          <div className="mt-4 flex gap-2.5">
-            <button onClick={() => setCobrando(false)} className="h-14 flex-1 rounded-[20px] border-2 border-brand bg-white text-base font-extrabold text-brand">Volver</button>
-            <button onClick={confirmar} disabled={!puedeConfirmar} className={`h-14 flex-[2] rounded-[20px] text-[17px] font-extrabold text-white ${puedeConfirmar ? 'bg-brand' : 'bg-[#B8B2D0]'}`}>
-              {reemplaza ? 'Guardar corrección' : esFiado ? 'Anotar fiado' : 'Confirmar venta'}
-            </button>
-          </div>
         </Hoja>
       )}
 
@@ -214,6 +265,7 @@ export default function Vender({ sede, aviso }: { sede: Sede; aviso: (t: string)
             <h2 className="mb-0 mt-3.5 font-display text-2xl font-semibold">{itemHecho.tipo === 'correccion' ? '¡Corrección guardada!' : itemHecho.tipo === 'venta' && itemHecho.fiado ? '¡Fiado anotado!' : '¡Venta guardada!'}</h2>
             <div className="mt-1.5 text-sm font-bold text-ink2">
               {itemHecho.lineas.reduce((a, l) => a + l.quantity, 0)} helados · {money(itemHecho.total)} · {itemHecho.tipo === 'venta' && itemHecho.fiado ? `Fiado a ${itemHecho.fiado} (sin pagar)` : textoPago(itemHecho.pagos)}
+              {(itemHecho.descuento ?? 0) > 0 && <div className="mt-1 text-[13px] font-bold text-warn">Con descuento de {money(itemHecho.descuento ?? 0)} (antes {money(itemHecho.subtotal ?? itemHecho.total)})</div>}
             </div>
             <EstadoEnvio estado={itemHecho.estado} error={itemHecho.error} enLinea={enLinea} onReintentar={() => reintentar(itemHecho.id)} />
             <button onClick={nueva} className="mt-5 block h-14 w-full rounded-[20px] bg-brand text-[17px] font-extrabold text-white">Nueva venta</button>

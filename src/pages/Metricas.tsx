@@ -9,6 +9,7 @@ import { etiquetasSabores } from '../lib/sabores'
 import { useEnLinea } from '../lib/useEnLinea'
 import Estado from '../components/Estado'
 import Campana from '../components/Campana'
+import BloqueAjustes from '../components/BloqueAjustes'
 
 type Per = 'Q' | 'M' | 'P' | 'C'
 const moneyN = (n: number) => (n < 0 ? '−' : '') + money(Math.abs(n))
@@ -155,6 +156,10 @@ export default function Metricas() {
               <div key={t} className="flex-1 rounded-[18px] bg-white px-3 py-2.5"><div className="font-display text-xl font-semibold">{v}</div><div className="text-[13px] font-bold text-ink2">{t}</div></div>
             ))}
           </div>
+
+          <h2 className="mb-0 mt-5 font-display text-xl font-semibold">Descuentos y precios especiales</h2>
+          <BloqueAjustes datos={r.ajustes_precio} sede={sede} />
+          <div className="mt-1.5 text-[13px] font-bold text-ink2">Ventas netas cuenta lo vendido en el período (incluye los fiados); el "dinero" de arriba cuenta lo que ya entró.</div>
 
           <h2 className="mb-0 mt-5 font-display text-xl font-semibold">Ventas por día</h2>
           <div className="mt-2.5 rounded-card bg-white p-3.5">

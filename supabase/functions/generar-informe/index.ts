@@ -150,6 +150,20 @@ async function construirPdf(d: any, meta: { automatico: boolean; generado: strin
     if (parcial) parrafo(`Solo incluye gastos desde el ${fechaLarga(d.gastos_registro.desde)}: antes de esa fecha no hay registro de gastos.`, 8.5, rojo)
   }
 
+  // Descuentos y precios especiales (migracion 022). Un informe calculado sin esta parte simplemente no la muestra.
+  const aj: any = d.ajustes_precio
+  if (aj) {
+    titulo('Descuentos y precios especiales')
+    const s2 = (k: string) => (aj.sedes ?? []).reduce((a: number, x: any) => a + Number(x[k] ?? 0), 0)
+    fila(['Ventas brutas (a precio de lista)', money(s2('bruto'))], B)
+    fila(['Rebaja por precios especiales', (s2('excepciones') > 0 ? '- ' : s2('excepciones') < 0 ? '+ ' : '') + money(Math.abs(s2('excepciones')))], B)
+    fila(['Descuentos', (s2('descuentos') > 0 ? '- ' : '') + money(s2('descuentos'))], B)
+    fila(['Ventas netas (lo realmente cobrado)', money(s2('neto'))], B, { b: true })
+    fila(['Ventas con descuento', String(s2('con_descuento')) + ' de ' + String(s2('ventas'))], B)
+    fila(['Ventas con precio especial', String(s2('con_excepcion')) + ' de ' + String(s2('ventas'))], B)
+    parrafo('Ventas netas cuenta lo vendido en la quincena (incluye fiados); el dinero recibido de arriba cuenta lo que ya entro.', 8.5, gris)
+  }
+
   // Gastos
   titulo('Gastos')
   if (sinReg) parrafo('Sin registro de gastos: esta quincena es anterior a la nueva etapa (los gastos se registran desde que arranco la aplicacion).', 9.5, gris)
@@ -264,8 +278,11 @@ Deno.serve(async (req) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(desde!) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta!) || !esQuincena(desde!, hasta!)) return json({ error: 'El informe es de una quincena completa (1–15 o 16–fin de mes)' }, 400)
     if (hasta! >= hoy) return json({ error: 'Esa quincena todavía no ha cerrado' }, 400)
 
-    const { data: datos, error } = await admin.rpc('_reporte_periodo', { p_desde: desde, p_hasta: hasta })
-    if (error || !datos) return json({ error: error?.message ?? 'No se pudo calcular el informe' }, 500)
+    const { data: base, error } = await admin.rpc('_reporte_periodo', { p_desde: desde, p_hasta: hasta })
+    if (error || !base) return json({ error: error?.message ?? 'No se pudo calcular el informe' }, 500)
+    // Descuentos y precios especiales (migracion 022): si la funcion aun no existe, el informe sale igual que antes
+    const { data: ajustes } = await admin.rpc('_reporte_ajustes', { p_desde: desde, p_hasta: hasta })
+    const datos = ajustes ? { ...base, ajustes_precio: ajustes } : base
 
     const generado = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }).format(new Date())
     const meta = { automatico, generado_por: generadoPor, generado }
