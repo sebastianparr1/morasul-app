@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { reintentar, useCola } from '../../lib/cola'
 import { CATEGORIAS, categoria, quincena, useGastos, type Gasto } from '../../lib/gastos'
 import { usePerfiles } from '../../lib/envios'
-import { fechaBogota, fechaCorta, hoyBogota } from '../../lib/fechas'
+import { fechaBogota, fechaCorta, finDeMes, hoyBogota, nombreMes } from '../../lib/fechas'
 import { money, uuid } from '../../lib/formato'
 import { sedesDe } from '../../lib/permisos'
 import { useEnLinea } from '../../lib/useEnLinea'
@@ -15,13 +15,14 @@ import ErrorConsulta from '../../components/ErrorConsulta'
 type Fila = Gasto & { local?: 'por_enviar' | 'error'; localError?: string; blob?: Blob | null }
 const nombreSede = (s: string) => (s === 'gacha' ? 'Gacha' : 'Principal')
 
-export default function Resumen({ aviso }: { aviso: (t: string) => void }) {
+export default function Resumen({ aviso, mes, onQuitarMes }: { aviso: (t: string) => void; mes?: string; onQuitarMes?: () => void }) {
   const { perfil } = useAuth()
   const gastos = useGastos()
   const perfiles = usePerfiles()
   const { items } = useCola()
   const hoy = hoyBogota()
-  const q = quincena(hoy)
+  const nom = mes ? nombreMes(mes) : ''
+  const q = mes ? { desde: mes, hasta: finDeMes(mes), titulo: `${nom.charAt(0).toUpperCase() + nom.slice(1)} ${mes.slice(0, 4)}` } : quincena(hoy)
   const esAdmin = perfil!.rol === 'admin'
   const [filtro, setFiltro] = useState<'Todas' | 'principal' | 'gacha'>('Todas')
   const [sel, setSel] = useState<string | null>(null)
@@ -41,7 +42,7 @@ export default function Resumen({ aviso }: { aviso: (t: string) => void }) {
   const efectivo = deQuincena.filter((g) => g.origen === 'efectivo').reduce((a, g) => a + g.monto, 0)
   const porCat = CATEGORIAS.map((c) => ({ c, t: deQuincena.filter((g) => g.categoria === c.id).reduce((a, g) => a + g.monto, 0) }))
     .filter((x) => x.t > 0).sort((a, b) => b.t - a.t)
-  const lista = filas.filter((g) => filtro === 'Todas' || g.sede === filtro)
+  const lista = filas.filter((g) => (filtro === 'Todas' || g.sede === filtro) && (!mes || (g.fecha >= q.desde && g.fecha <= q.hasta)))
   const detalle = filas.find((g) => g.id === sel) ?? null
   const hayFiltro = sedesDe(perfil!.rol).length > 1
 
@@ -70,7 +71,8 @@ export default function Resumen({ aviso }: { aviso: (t: string) => void }) {
         </>
       )}
 
-      <h2 className="mb-0 mt-5 font-display text-xl font-semibold">Historial de gastos</h2>
+      <h2 className="mb-0 mt-5 font-display text-xl font-semibold">Historial de gastos{mes ? ` de ${nom}` : ''}</h2>
+      {mes && onQuitarMes && <button onClick={onQuitarMes} className="mt-1 h-11 rounded-full bg-brand-soft px-4 text-[13px] font-extrabold text-brand">Ver todos los gastos</button>}
       {hayFiltro && (
         <div className="mt-2.5 flex gap-1.5 rounded-2xl bg-[#D8DCE8] p-1">
           {(['Todas', 'principal', 'gacha'] as const).map((f) => (

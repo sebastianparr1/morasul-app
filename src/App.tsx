@@ -11,6 +11,7 @@ import Deudas from './pages/Deudas'
 import Conteo from './pages/Conteo'
 import Recaudo from './pages/Recaudo'
 import Metricas from './pages/Metricas'
+import Salarios from './pages/Salarios'
 import Informes from './pages/Informes'
 import Historial from './pages/Historial'
 import Usuarios from './pages/Usuarios'
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="/conteo" element={perfil.permitidas.has('conteo') ? <Conteo /> : <SinPermiso />} />
           <Route path="/recaudo" element={perfil.permitidas.has('recaudo') ? <Recaudo /> : <SinPermiso />} />
           <Route path="/metricas" element={perfil.permitidas.has('metricas') ? <Metricas /> : <SinPermiso />} />
+          <Route path="/salarios" element={perfil.rol === 'admin' && perfil.permitidas.has('salarios') ? <Salarios /> : <SinPermiso />} />
           <Route path="/informes" element={perfil.permitidas.has('informes') ? <Informes /> : <SinPermiso />} />
           <Route path="/historial" element={perfil.permitidas.has('historial') ? <Historial /> : <SinPermiso />} />
           <Route path="/usuarios" element={perfil.permitidas.has('usuarios') ? <Usuarios /> : <SinPermiso />} />

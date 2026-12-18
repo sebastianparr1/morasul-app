@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import Estado from '../components/Estado'
 import Campana from '../components/Campana'
@@ -7,7 +8,10 @@ import Resumen from './gastos/Resumen'
 
 export default function Gastos() {
   const { perfil } = useAuth()
-  const [vista, setVista] = useState<'registrar' | 'historial'>('registrar')
+  const [params, setParams] = useSearchParams()
+  const p = params.get('mes')
+  const mes = perfil!.rol === 'admin' && p && /^d{4}-d{2}-01$/.test(p) ? p : undefined // viene de Salarios: historial de ese mes
+  const [vista, setVista] = useState<'registrar' | 'historial'>(mes ? 'historial' : 'registrar')
   const [msg, setMsg] = useState('')
   const t = useRef(0)
   useEffect(() => () => window.clearTimeout(t.current), [])
@@ -30,7 +34,7 @@ export default function Gastos() {
       </div>
       <div className="mt-4 flex gap-1.5 rounded-[18px] bg-[#D8DCE8] p-1">{tab('registrar', 'Registrar')}{tab('historial', 'Historial')}</div>
 
-      {vista === 'registrar' ? <Registrar aviso={aviso} verResumen={() => setVista('historial')} /> : <Resumen aviso={aviso} />}
+      {vista === 'registrar' ? <Registrar aviso={aviso} verResumen={() => setVista('historial')} /> : <Resumen aviso={aviso} mes={mes} onQuitarMes={() => setParams({}, { replace: true })} />}
 
       {msg && <div className="fixed inset-x-4 bottom-[176px] z-40 mx-auto max-w-[420px] rounded-2xl bg-ink px-4 py-3 text-center text-[13px] font-extrabold text-white lg:bottom-24">{msg}</div>}
     </div>

@@ -67,7 +67,8 @@ export default function Usuarios() {
   const sel = filas.find((u) => u.user_id === selId) ?? null
   const yo = sel?.user_id === perfil?.userId
 
-  const secciones = (rol: Rol) => [...new Set<Seccion>([...NAV_BASE[rol], ...MAS[rol]])]
+  // Salarios es fijo del admin: no se puede dar ni quitar desde aquí
+  const secciones = (rol: Rol) => [...new Set<Seccion>([...NAV_BASE[rol], ...MAS[rol]])].filter((s) => s !== 'salarios')
   const personalizado = (u: Fila) => secciones(u.rol).some((s) => estaOculta(u, CLAVE_TAB[s] ?? ''))
   const cuantas = (u: Fila) => secciones(u.rol).filter((s) => !estaOculta(u, CLAVE_TAB[s] ?? '') || s === 'panel').length
 

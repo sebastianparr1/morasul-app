@@ -5,7 +5,7 @@ export type Sede = 'principal' | 'gacha'
 export type Seccion =
   | 'panel' | 'ventas' | 'produccion' | 'envios'
   | 'pedidos' | 'pedir' | 'deudas' | 'gastos' | 'recaudo' | 'conteo'
-  | 'historial' | 'metricas' | 'informes' | 'usuarios'
+  | 'historial' | 'metricas' | 'salarios' | 'informes' | 'usuarios'
 
 export const NAV_BASE: Record<Rol, Seccion[]> = {
   admin: ['panel', 'ventas', 'produccion', 'envios'],
@@ -15,7 +15,7 @@ export const NAV_BASE: Record<Rol, Seccion[]> = {
 }
 
 export const MAS: Record<Rol, Seccion[]> = {
-  admin: ['pedidos', 'recaudo', 'deudas', 'gastos', 'conteo', 'historial', 'metricas', 'informes', 'usuarios'],
+  admin: ['pedidos', 'recaudo', 'deudas', 'gastos', 'conteo', 'historial', 'metricas', 'salarios', 'informes', 'usuarios'],
   production: ['pedidos', 'deudas', 'gastos', 'conteo'],
   seller: ['pedir', 'deudas', 'gastos', 'conteo'],
   observer: [],
