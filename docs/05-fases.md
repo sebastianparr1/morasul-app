@@ -23,3 +23,6 @@ Textos y detalles de diseño; logo y fotos de marca en alta calidad; precios exa
 
 ## Descuento y excepción de precio en Ventas (migración 022)
 Hecho en el código y probado por rol en la base (transacción revertida): descuento sobre el total y excepción de precio, solo admin y Producción en Principal, validado en el servidor, con cola offline (mismo UUID), corrección que conserva/recalcula/quita el descuento, Historial con marca y detalle, Informes y Métricas con brutas/descuentos/netas y PDF. PENDIENTE (tuyo): probar en el celular con una cuenta de Principal y una de Gacha.
+
+## Un lote por mezcla (migración 023)
+Registrar producción permite "Misma mezcla que el lote X" (por defecto "Mezcla nueva"), Lotes tiene "Unir lotes" (admin y Producción) y el detalle muestra las producciones de cada lote y "Deshacer el último aporte". Producción sigue necesitando señal (el número de lote lo asigna el servidor); el reintento con el mismo UUID no duplica nada.

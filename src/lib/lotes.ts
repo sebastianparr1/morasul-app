@@ -9,6 +9,7 @@ export interface Lote {
   tanda: number
   cantidad: number
   fecha_vencimiento: string
+  vida_util_meses: number
   estado: 'activo' | 'retirado'
   motivo_retiro: string | null
   cantidad_retirada: number | null
@@ -24,7 +25,7 @@ export function useLotes() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('lotes')
-        .select('id, codigo, flavor_id, fecha_fabricacion, tanda, cantidad, fecha_vencimiento, estado, motivo_retiro, cantidad_retirada, created_at, created_by')
+        .select('id, codigo, flavor_id, fecha_fabricacion, tanda, cantidad, fecha_vencimiento, vida_util_meses, estado, motivo_retiro, cantidad_retirada, created_at, created_by')
         .order('fecha_fabricacion', { ascending: false }).order('created_at', { ascending: false }).limit(2000)
       if (error) throw new Error(error.message)
       return (data ?? []) as Lote[]
@@ -75,4 +76,52 @@ const MES_MIN = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 
 export function fechaLote(iso: string, hoy: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${d} ${MES_MIN[m - 1]}${String(y) === hoy.slice(0, 4) ? '' : ' ' + y}`
+}
+
+/** Cuántas unidades sumó cada registro de producción a cada lote (migración 023). Un lote "de una mezcla" puede tener varios. */
+export interface Aporte {
+  id: string
+  lote_id: string
+  cantidad: number
+  fecha: string
+  created_at: string
+  created_by: string | null
+  /** código del lote del que vino, si el aporte llegó por una unión */
+  desde_lote: string | null
+}
+
+export function useAportes() {
+  return useQuery({
+    queryKey: ['aportes'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('lote_aportes').select('id, lote_id, cantidad, fecha, created_at, created_by, desde_lote')
+        .order('created_at', { ascending: true }).limit(5000)
+      if (error) throw new Error(error.message)
+      return (data ?? []) as Aporte[]
+    },
+  })
+}
+
+/** Lotes activos de un sabor a los que se puede sumar producción (fabricados en los últimos 14 días) */
+export const DIAS_PARA_SUMAR = 14
+export function lotesParaSumar(lotes: Lote[], flavorId: string, hoy: string): Lote[] {
+  const desde = restarDias(hoy, DIAS_PARA_SUMAR)
+  return lotes.filter((l) => l.flavor_id === flavorId && l.estado === 'activo' && l.fecha_fabricacion >= desde)
+    .sort((a, b) => (a.fecha_fabricacion < b.fecha_fabricacion ? 1 : a.fecha_fabricacion > b.fecha_fabricacion ? -1 : a.created_at < b.created_at ? 1 : -1))
+}
+function restarDias(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const t = new Date(Date.UTC(y, m - 1, d - n))
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`
+}
+
+/** Cómo quedaría un lote al unirlo: fecha más antigua, vencimiento desde ahí y código con esa fecha (los lotes viejos conservan el suyo). */
+export function resultadoUnion(destino: Lote, todos: Lote[], vidaMeses: number) {
+  const fecha = todos.reduce((m, l) => (l.fecha_fabricacion < m ? l.fecha_fabricacion : m), destino.fecha_fabricacion)
+  const vence = sumarMeses(fecha, vidaMeses)
+  const num = destino.codigo.match(/^L(\d+) V /)?.[1]
+  const codigo = num ? textoLote(Number(num), vence) : destino.codigo
+  return { fecha, vence, codigo, cantidad: todos.reduce((a, l) => a + l.cantidad, 0) }
 }
